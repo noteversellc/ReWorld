@@ -23,7 +23,12 @@
 
 ## 运维
 
-独立目录 /opt/reworld-trial。容器 reworld-trial、reworld-trial-tunnel 使用专用网络，均不发布主机端口。工作站 ops/trial/update.sh 更新已安装版本并通过验收号核对，切勿向他人发送凭据。试点只上传构建产物、试点服务、固定 GLB、邀请码哈希和该隧道专用凭据。不复制个人账号、数据库、模型后台、全局证书或其他隧道凭据。
+独立目录 /opt/reworld-trial。容器 reworld-trial、reworld-trial-tunnel 使用专用网络，均不发布主机端口。常规更新执行 `sh ops/trial/update.sh`，由服务器通过 HTTPS 拉取 noteversellc/ReWorld 的 main。若只允许发布刚推送的提交，执行 `sh ops/trial/update.sh "$(git rev-parse HEAD)"`。脚本只负责触发，不自动推送，不上传本机工作区。当前方式是手动触发，未配置每次 push 自动发布。
+
+1. 服务器的 /opt/reworld-trial/pull.sh 使用独占锁、独立裸仓库与临时构建目录。受信任的宿主脚本需由维护者审核后单独安装或更新。容器内 build-release.sh 随 GitHub 提交更新。
+2. Node 22 容器仅挂载只读公开资产缓存和构建输出。按锁文件安装依赖，校验模型并生成页面。新模型应先提供相应哈希资源。缺少资产或构建失败时原站继续运行。
+3. 以临时数据在断网容器预检网页和访客接口。确认远端版本未变后，保留旧 app 目录，切换新版并重启应用。若上线检查失败，自动恢复上一版。重启可能要求已登录账号重新登录，不替换用户数据或隧道配置。
+4. 部署后核对 app/REVISION 与 GitHub main，再运行 `node tasks/check_public_sjtu.mjs`。首次安装另用 upload.sh 的 init 模式准备专用访问码和隧道配置，禁止用于覆盖运行中的站点。
 
 服务器执行 docker exec reworld-trial node report.mjs 读取汇总。排除维护者和验收号。登录至首次投稿时长包含离开时间，取代不了人工观察。七天复投代理指标要求首次采用的投稿后 24 小时至 7 天内另有被采用投稿，不识别主动或受邀回访。相同照片仅做精确内容去重。单位成本另计人工、返工、计算、存储、维护，以可保留有效改动数为分母。没有样本时填未知。
 

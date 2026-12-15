@@ -902,3 +902,14 @@ Chrome 390×844 触屏模拟，正式站 index-Cm_Eda5w 只有五个按钮；预
 - 排查双指手势、相机与绘图缓冲区变化，分开验证双击。
 - VST-129 已部署至 reworld.place/sjtu 与其离线下载模板，备份 pinch.sSC9Dg/backup。独立 Pages 未部署。够用，双指缩放、全景及面板切换后可继续操作；易用，不变更双击及手势；乐用，尺寸实际变化时仅在重绘帧更新绘图缓冲，提高高空深度精度，衰减亚像素纹理并减少远景树冠与阴影刷新。
 - Chrome 390×844 触摸模拟 tasks/check_pinch.mjs 本机前后及公网复测通过。普通放大没有 resize，额外注入 12 次同尺寸通知时画布写入 48→0。四幅微缩放截图顶部 360 像素逐像素最大通道差均值约 3.97→2.48（非真实闪烁率）。[修复前](../output/v129/before-delta.png) [公网复测](../output/v129/public-delta.png)。check_navigation、check_flight、build、studio:build、offline 通过。尚未用报告者手机实测，具体机型闪烁仍待验证。仅本机 Git 提交，未推送。
+
+## VST-130 · GitHub 项目可见性
+> 我怎么在github没有看到ReWorld项目呢
+
+- 已复核。匿名网页返回 200，GitHub API 返回 public，HTTPS、SSH 均确认 noteversellc/ReWorld 的 HEAD 和 main 为 2022d4e。本地另有设计文档 bdb3e41 与双指缩放 ef69ae4 未推送。未改变可见性、推送或部署。
+
+## VST-131 · 推送与部署
+> 推送 然后部署
+> 要改一下部署就脚本，从github拉取最新代码
+
+- 目标：服务器读取 GitHub main 锁定提交，隔离构建，验证后部署，失败可回退。

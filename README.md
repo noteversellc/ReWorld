@@ -23,6 +23,10 @@ npm run studio
 - 生成新模型后用 `REWORLD_LOCAL_ASSETS=1 npm run build` 预览本地改动。正式发布前更新清单内变更文件的字节数和 SHA-256，运行 `npm run assets:check` 及 `npm run studio:build`。如替换学道街源模型，还要重新验证部件映射和 studio/trial.ts 的摘要。发布脚本将已校验的运行文件按内容哈希暂存并上传，保留旧哈希供历史版本使用。先验证新资产可读，再提交清单。避免将私有源文件、用户投稿、备份或凭据放进 public。
 - 初始私有备份为 ReWorld-assets-v1-459df255.zip，包含 Blender 场景与 public/campus.glb.gz。要还原中间文件可运行 `gzip -dc /path/to/backup/public/campus.glb.gz > model/campus.glb`。原始模型、压缩副本和运行资源均不进 Git。
 
+## 正式站更新
+
+推送至 GitHub main 后执行 `sh ops/trial/update.sh`。服务器直接拉取最新 main，在容器内构建并验证后切换。详见[部署与回退](docs/ReWorld-xuedao-trial.md#运维)。
+
 ## 在本机体验
 
 使用 Node 22.17 或更高兼容版本。首次安装运行 `npm ci`，之后运行 `npm run dev -- --host 127.0.0.1 --port 5186`。用启用 WebGL 2 硬件加速的浏览器打开 http://127.0.0.1:5186 。已有模型时不需要安装 Blender。执行 `npm run build` 会类型检查并输出 dist，需以 HTTP 从站点根路径提供服务。
