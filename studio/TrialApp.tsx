@@ -1,3 +1,4 @@
+import {useSceneTaps} from './useSceneTaps'
 import {Contributors} from './Contributors'
 import {Nickname} from './Nickname'
 import {Account} from './Account'
@@ -54,6 +55,12 @@ function Editor({identity,guest}:{identity:string,guest?:boolean}){
  const origin=trial.versions[base]||head
  const active=tab===1&&item?{...head.shape,[item.part]:item.value}:tab===2?trial.versions[version??head.id]?.shape??head.shape:draft
  const shown=before?(tab===0?origin:head).shape:active
+ const {handlers,cancel}=useSceneTaps((x,y)=>{
+  if(collapsed||walking||busy||tab!==0||note.trim()||image)return
+  const next=scene.current?.partAt(x,y)
+  if(next)switchPart(next)
+ },(x,y)=>scene.current?.zoomAt(x,y))
+ useEffect(()=>cancel,[cancel,collapsed,walking,busy,tab,shot,note,image])
  function switchPart(p:Part){camera(p==='roof'?2:0);select(p);open(0);compare(false);tell('')}
  function camera(i:number){scene.current?.movement.stop();look(i);scene.current?.go(i)}
  useEffect(()=>{
@@ -76,7 +83,7 @@ function Editor({identity,guest}:{identity:string,guest?:boolean}){
    const bytes=standalone?Uint8Array.from(atob(standalone.model),c=>c.charCodeAt(0)).buffer:await fetch('/models/'+source+'.glb').then(r=>r.arrayBuffer())
    if(gone)return
    data.current=bytes
-   const controller=await stage(canvas.current!,bytes,switchPart,walk)
+   const controller=await stage(canvas.current!,bytes,walk)
    if(gone){controller.dispose();return}
    const requested=Number(new URLSearchParams(location.search).get('review'))
    const entry=snapshot.items.find(i=>i.id===requested&&i.own&&i.state!=='withdrawn')
@@ -127,21 +134,21 @@ function Editor({identity,guest}:{identity:string,guest?:boolean}){
  {!standalone&&<button onClick={()=>run(offline)}>{tr('下载离线版 HTML ↓')}</button>}</div>
  return <div className={collapsed?"xdLayout xdExpanded":shot===overview&&tab===0?"xdLayout xdOverview":"xdLayout"}>
  <div className="xdView">
- <canvas ref={canvas} aria-label={tr('学道街共建试点')}/>
+ <canvas {...handlers} ref={canvas} aria-label={tr('学道街共建试点')}/>
  <div className="xdBadge"><MapPin size={14}/> {shot===overview?tr('学道街'):'XD-A01'}　·　{tr('估算模型，待实景核对')}</div>
- <div className="xdShots">{walking?<>{[['a','左移'],['w','前进'],['s','后退'],['d','右移']].map(([key,label])=><button key={key} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);scene.current?.movement.move(key,true)}} onLostPointerCapture={()=>scene.current?.movement.move(key,false)}>{tr(label)}</button>)}<button onClick={()=>scene.current?.movement.stop()}>{tr('退出漫游')}</button></>:<>{[overview,0,1,3].map(i=><button key={i} disabled={!ready} aria-pressed={i===shot} onClick={()=>camera(i)}>{tr(shots[i])}</button>)}<button disabled={!ready} onClick={()=>scene.current?.movement.start()}>{tr('进入漫游')}</button></>}</div>
- <button className="xdToggle" aria-controls="xdPanel" aria-expanded={!collapsed} onClick={()=>collapse(!collapsed)}>{tr(collapsed?'展开面板':'收起面板')}</button>
+ <div className="xdShots">{walking?<>{[['a','左移'],['w','前进'],['s','后退'],['d','右移']].map(([key,label])=><button key={key} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);scene.current?.movement.move(key,true)}} onLostPointerCapture={()=>scene.current?.movement.move(key,false)}>{tr(label)}</button>)}<button onClick={()=>scene.current?.movement.stop()}>{tr('退出漫游')}</button></>:<>{[0,1,3,overview].map(i=><button key={i} disabled={!ready} aria-pressed={i===shot} onClick={()=>camera(i)}>{tr(shots[i])}</button>)}<button disabled={!ready} onClick={()=>scene.current?.movement.start()}>{tr('进入漫游')}</button></>}
+ <button className="xdToggle" aria-controls="xdPanel" aria-expanded={!collapsed} onClick={()=>collapse(!collapsed)}>{tr(collapsed?'展开面板':'收起面板')}</button></div>
  <div className="xdCompare"><button aria-pressed={before} onClick={()=>compare(!before)}>{before?tr('查看修改'):tr('对照原版')}</button></div>
  <a className="xdCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenFreeMap © OpenMapTiles · © OpenStreetMap · ODbL</a>
  </div>
  <section className="xdPanel" hidden={collapsed} id="xdPanel">
  <div className="row"><small>CHENGDU　/　{standalone?tr('离线编辑'):'v'+head.id}</small><em>{trial.owner?tr('维护者'):guest?tr('访客'):tr('贡献者')}</em></div>
  <h2>{tr('学道街')}{shot!==overview&&' · A01'}</h2>
- {!standalone&&<nav>{['现场纠错','提案','版本'].map((k,i)=><button key={i} aria-pressed={i===tab} onClick={()=>{open(i);tell('');compare(false);if(i)run(()=>sync())}}>{tr(k)}</button>)}</nav>}
+ {!standalone&&<nav>{['随手纠错',trial.owner?'审核':'我的提案','版本'].map((k,i)=><button key={i} aria-pressed={i===tab} onClick={()=>{open(i);tell('');compare(false);if(i)run(()=>sync())}}>{tr(k)}</button>)}</nav>}
  {notice&&<p className="xdNote" role="status">{notice}</p>}
  {!ready&&!notice&&<p>{tr('正在打开工作台…')}</p>}
  <fieldset disabled={busy||!ready}>
- {tab===0&&shot===overview?<><p>{tr('拖动查看街区，滚轮或双指缩放。当前可纠错的建筑为 A01。')}</p>
+ {tab===0&&shot===overview?<><p>{tr('拖动旋转，双击靠近，滚轮或双指缩放。当前可纠错的建筑为 A01。')}</p>
  <div className="xdOptions">{parts.map(p=><button key={p} onClick={()=>switchPart(p)}>{tr(p==='door'?'临街入口':'屋顶')}</button>)}</div>
  {downloads}
  </>:tab===0?<><p>{tr('点选临街立面或屋顶。可以只发线索，也可以先试改。')}</p>

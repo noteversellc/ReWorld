@@ -158,10 +158,8 @@ export function navigate(camera:T.PerspectiveCamera,canvas:HTMLCanvasElement,con
   else if(i!==4&&camera.aspect<1)p.sub(q).multiplyScalar(i===1?1.58:i===0?1.69:1.42).add(q)
   glide(p,q,i===4,instant)
  }
- let lastTouchZoom=-Infinity
- function zoomAt(x:number,y:number,touch=false){
+ function zoomAt(x:number,y:number){
   if(indoor||suspended)return
-  if(touch)lastTouchZoom=performance.now()
   const rect=canvas.getBoundingClientRect()
   cursor.set(2*(x-rect.left)/rect.width-1,1-2*(y-rect.top)/rect.height)
   cast.setFromCamera(cursor,camera)
@@ -176,9 +174,7 @@ export function navigate(camera:T.PerspectiveCamera,canvas:HTMLCanvasElement,con
   end.y=Math.max(end.y,floorHeight(end)+1.53)
   glide(end,point,false,false,true)
  }
- canvas.addEventListener('dblclick',e=>{
-  if(performance.now()-lastTouchZoom>500)zoomAt(e.clientX,e.clientY)
- })
+ canvas.addEventListener('dblclick',e=>zoomAt(e.clientX,e.clientY))
  function zoom(factor:number){
   manual()
   if(indoor)speed=factor<1?3:-3

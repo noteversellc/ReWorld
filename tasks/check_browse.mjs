@@ -1,5 +1,7 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
+import {mkdirSync} from 'node:fs'
+mkdirSync('output/v134',{recursive:true})
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 const url=process.env.BROWSE_URL||'http://127.0.0.1:5188/?place=minhang'
 try{
@@ -11,19 +13,66 @@ try{
   p.setDefaultTimeout(65000)
   await p.addInitScript(()=>{
    const gl=WebGL2RenderingContext.prototype
+   const matrices=new WeakSet(),matrix=gl.uniformMatrix4fv
    const uniform=gl.uniform3f,lookup=gl.getUniformLocation,positions=new WeakSet()
    gl.getUniformLocation=function(program,key){
     const loc=lookup.call(this,program,key)
     if(loc&&key==='cameraPosition')positions.add(loc)
+    if(loc&&key==='viewMatrix')matrices.add(loc)
     return loc
+   }
+   gl.uniformMatrix4fv=function(loc,transpose,m){
+    if(matrices.has(loc)&&location.pathname==='/xuedao'){
+     const y=-(m[4]*m[12]+m[5]*m[13]+m[6]*m[14])
+     if(y>0)window.cameraHeight=y
+    }
+    return matrix.call(this,loc,transpose,m)
    }
    gl.uniform3f=function(loc,x,y,z){
     if(positions.has(loc)&&y>100)window.cameraHeight=y
     return uniform.call(this,loc,x,y,z)
    }
   })
-  await p.goto(url,{waitUntil:'domcontentloaded'})
   const btn=name=>p.getByRole('button',{name,exact:true})
+  await p.goto(new URL('/xuedao',url).href,{waitUntil:'domcontentloaded'})
+  await p.waitForSelector('fieldset:not([disabled])')
+  const street=p.locator('.xdView canvas')
+  async function approach(){
+   await p.waitForTimeout(180)
+   const {x,y,width,height}=await street.boundingBox()
+   const a=x+width*.48,b=y+height*.51
+   const initial=await p.evaluate(()=>window.cameraHeight)
+   assert(initial>300,'Initial height '+initial)
+   if(touch){
+    await p.touchscreen.tap(a,b)
+    await p.touchscreen.tap(a,b)
+   }else await p.mouse.dblclick(a,b,{delay:30})
+   await p.waitForTimeout(850)
+   const ratio=await p.evaluate(()=>window.cameraHeight)/initial
+   assert(ratio>.25&&ratio<.58,'Expected a single approach, ratio '+ratio)
+   assert.equal(await p.locator('.xdPanel h2').innerText(),'学道街')
+   console.log('PASS district focus',touch,ratio)
+  }
+  await btn('随手纠错').waitFor()
+  await p.screenshot({path:'output/v134/street-'+touch+'.png'})
+  await approach()
+  await btn('全景').click()
+  await btn('收起面板').click()
+  await approach()
+  assert(await p.locator('#xdPanel').isHidden())
+  await btn('展开面板').click()
+  await btn('全景').click()
+  await btn('版本').click()
+  await p.locator('.contributors').waitFor()
+  await approach()
+  assert(await p.locator('.contributors').isVisible())
+  await btn('随手纠错').click()
+  await btn('临街入口').click()
+  await p.getByLabel('补充说明',{exact:true}).fill('仅测试，未提交')
+  await street.dblclick()
+  await p.waitForTimeout(600)
+  assert.equal(await p.getByLabel('补充说明',{exact:true}).inputValue(),'仅测试，未提交')
+  await p.goto(url,{waitUntil:'domcontentloaded'})
   const panel=p.locator('#campusPanel')
   const canvas=p.locator('.stage canvas')
   await btn('收起面板').waitFor()
@@ -47,8 +96,10 @@ try{
   await btn('收起面板').click()
   await p.evaluate(()=>window.probe.opens=0)
   await p.waitForFunction(()=>window.cameraHeight>500)
+  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))))
   const altitude=await p.evaluate(()=>window.cameraHeight)
   await point(true)
+  console.log('campus zoom',touch,altitude,await p.evaluate(()=>window.cameraHeight))
   await p.waitForFunction(start=>window.cameraHeight<start*.8,altitude,{timeout:8000})
   console.log({touch,...await p.evaluate(()=>window.probe)})
   assert(await panel.isHidden())

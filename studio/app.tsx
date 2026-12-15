@@ -1,3 +1,4 @@
+import {useSceneTaps} from './useSceneTaps'
 import {Contributors} from './Contributors'
 import {Nickname} from './Nickname'
 import {Account} from './Account'
@@ -241,16 +242,16 @@ function Workbench({catalog,update,askAt}:{askAt:(point:Spot["point"])=>void,cat
  const [spot,setSpot]=useState<Spot|undefined>(gateStart?{kind:'gate',point:[-12,5,258]}:undefined)
  const [part,setPart]=useState<'arch'|'plaque'>('arch')
  const marker=useRef<HTMLDivElement>(null),unsaved=useRef(false)
- const start=useRef<{x:number,y:number,second:boolean}>()
- const pendingTap=useRef<{x:number,y:number,type:string,timer:number}>()
- function cancelTap(){
-  window.clearTimeout(pendingTap.current?.timer)
-  pendingTap.current=undefined
- }
  const [panel,open]=useState(practice?'审核':offline?'编辑':'照片'),[base,setBase]=useState(head),[draft,setDraft]=useState(head.parts)
  const [proposal,pick]=useState<Proposal>(),[past,select]=useState<Revision>(),[original,compare]=useState(false)
  const [busy,wait]=useState(false),[collapsed,collapse]=useState(false)
- useEffect(()=>cancelTap,[collapsed,panel,busy,spot])
+ const {handlers,cancel:cancelTap}=useSceneTaps((x,y)=>{
+  if(offline||collapsed||panel!=='照片'||busy||unsaved.current)return
+  const hit=scene.current?.pinpoint(x,y)
+  if(hit)target({kind:hit.kind,point:hit.point},hit.part)
+  else notify(tr("请点校园内的建筑、树木或地面。"))
+ },(x,y)=>scene.current?.zoomAt(x,y))
+ useEffect(()=>cancelTap,[cancelTap,collapsed,panel,busy,spot])
  const pending=catalog.proposals.filter(p=>p.state==='open')
  const archives=catalog.proposals.filter(p=>!p.withdrawn&&p.spot&&p.state==='kept'&&(owner||p.author===catalog.me)).reverse()
  function inspectProposal(p:Proposal){
@@ -355,37 +356,7 @@ function Workbench({catalog,update,askAt}:{askAt:(point:Spot["point"])=>void,cat
  const author=(id:string)=>id===catalog.me?tr("我"):tr("创作者")+" "+id.slice(0,5)
  return <>
  <div className={'stage '+(collapsed?'wide':panel==='照片'||active?'focused':'')}><canvas ref={canvas} aria-label={tr("闵行校区")}
- onPointerDown={e=>{
-  const previous=pendingTap.current
-  cancelTap()
-  const x=e.clientX,y=e.clientY
-  const second=!!previous&&previous.type===e.pointerType&&Math.hypot(previous.x-x,previous.y-y)<(e.pointerType==='touch'?28:8)
-  start.current=e.isPrimary&&e.button===0?{x,y,second}:undefined
- }}
- onWheel={cancelTap} onDoubleClick={cancelTap}
- onPointerCancel={()=>{start.current=undefined;cancelTap()}}
- onPointerMove={e=>{
-  const a=start.current
-  if(a&&Math.hypot(e.clientX-a.x,e.clientY-a.y)>6)start.current=undefined
- }}
- onPointerUp={e=>{
-  const tap=start.current
-  start.current=undefined
-  if(!tap||!e.isPrimary||e.button!==0)return
-  const x=e.clientX,y=e.clientY,type=e.pointerType
-  if(tap.second){
-   if(type==='touch')scene.current?.zoomAt(x,y,true)
-   return
-  }
-  const timer=window.setTimeout(()=>{
-   pendingTap.current=undefined
-   if(offline||collapsed||panel!=='照片'||busy||unsaved.current)return
-   const hit=scene.current?.pinpoint(x,y)
-   if(hit)target({kind:hit.kind,point:hit.point},hit.part)
-   else notify(tr("请点校园内的建筑、树木或地面。"))
-  },350)
-  pendingTap.current={x,y,type,timer}
- }}/>
+ {...handlers}/>
  <div ref={marker} className="spotPin" hidden/>
  {!ready&&<div className="loading">{message||tr("正在载入校园…")}</div>}
  {active&&<div className="viewTag">{demo?tr("练习 ·"):''}{original?tr("已发布的样子"):result?.changed?tr("修改预览 · 尚未发布"):tr("当前效果")}</div>}

@@ -46,12 +46,9 @@
 }
 
 .xdLayout.xdExpanded{grid-template-columns:100%;grid-template-rows:minmax(0,1fr)}
-.xdToggle{position:absolute;right:16px;top:64px;background:#102e2cec;color:white;border:1px solid #ffffff35;border-radius:12px}
-.xdToggle:hover,.xdToggle:focus-visible{background:#145a50;color:white}
-@media(max-width:800px){
- .xdToggle{right:6px;top:46px;font-size:12px;min-height:36px;padding:6px 10px}
-}
-
+.xdShots{max-width:96%;width:max-content;overflow-x:auto}
+.xdShots .xdToggle{position:sticky;right:0;background:#143a37}
+@media(max-width:800px){.xdShots button{padding-inline:7px}}
 @media(max-width:800px) and (min-height:600px){
  .xdLayout.xdOverview{grid-template-rows:minmax(0,1fr) min(280px,42%)}
 }

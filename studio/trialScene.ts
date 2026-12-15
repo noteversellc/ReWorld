@@ -4,7 +4,7 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {GLTFExporter} from 'three/examples/jsm/exporters/GLTFExporter.js'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {finish} from './finish'
-import {source,building,targets,type Part,type Shape} from './trial'
+import {source,building,targets,type Shape} from './trial'
 import {download} from './viewer'
 
 const anchor=new T.Vector3(-26.2315,0,-7.901)
@@ -76,7 +76,7 @@ function entrance(n:number){
  }
  return group
 }
-export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,pick:(part:Part)=>void,walk:(on:boolean)=>void){
+export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:boolean)=>void){
  const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('')
  if(sha!==source)throw Error('target')
  const root=(await new GLTFLoader().parseAsync(bytes,'')).scene
@@ -145,8 +145,11 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,pick:(par
   camera.position.copy(center).addScaledVector(direction,distance)
   controls.update();draw()
  }
- controls.addEventListener('start',()=>{autoFit=false})
+ let animation=0
+ function stopZoom(){cancelAnimationFrame(animation);animation=0}
+ controls.addEventListener('start',()=>{autoFit=false;stopZoom()})
  function go(i:number){
+  stopZoom()
   autoFit=i===overview
   if(autoFit){fitDistrict();return}
   const [x,y,z]=shots[i]
@@ -165,17 +168,37 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,pick:(par
   root.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true})
   draw()
  }
- let start=[0,0]
- function down(e:PointerEvent){start=[e.clientX,e.clientY]}
- function up(e:PointerEvent){
-  if(!controls.enabled||Math.hypot(start[0]-e.clientX,start[1]-e.clientY)>5)return
+ function hitAt(x:number,y:number){
+  if(!controls.enabled)return
   const r=canvas.getBoundingClientRect(),ray=new T.Raycaster()
-  ray.setFromCamera(new T.Vector2((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height),camera)
-  const hit=ray.intersectObject(root).find(h=>h.object.visible)?.object
-  if(hit===roof)pick('roof')
-  else if(hit&&(hit===face||hit===glass||hit===body||hit===sides||hit.parent===doors))pick('door')
+  ray.setFromCamera(new T.Vector2((x-r.left)*2/r.width-1,1-(y-r.top)*2/r.height),camera)
+  return ray.intersectObject(root).find(h=>h.object.visible)
  }
- canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointerup',up)
+ function partAt(x:number,y:number){
+  const hit=hitAt(x,y)?.object
+  if(hit===roof)return 'roof'
+  if(hit&&(hit===face||hit===glass||hit===body||hit===sides||hit.parent===doors))return 'door'
+ }
+ function zoomAt(x:number,y:number){
+  const hit=hitAt(x,y)
+  if(!hit)return
+  autoFit=false
+  stopZoom()
+  const from=camera.position.clone(),target=controls.target.clone()
+  const direction=from.clone().sub(target).normalize()
+  const end=hit.point.clone().addScaledVector(direction,Math.max(controls.minDistance,hit.distance*.36))
+  const start=performance.now()
+  const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:480
+  function step(now:number){
+   if(!controls.enabled)return
+   const t=T.MathUtils.smoothstep(now-start,0,duration)
+   camera.position.lerpVectors(from,end,t)
+   controls.target.lerpVectors(target,hit!.point,t)
+   controls.update()
+   if(t<1)animation=requestAnimationFrame(step)
+  }
+  animation=requestAnimationFrame(step)
+ }
  const observer=new ResizeObserver(()=>{
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return
@@ -185,12 +208,12 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,pick:(par
  camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
  camera.updateProjectionMatrix();go(overview)
  roof.userData.wall=true
- const movement=walker(canvas,camera,controls,root,draw,walk)
- return {go,update,movement,async exportModel(){
+ const movement=walker(canvas,camera,controls,root,draw,active=>{stopZoom();walk(active)})
+ return {go,partAt,zoomAt,update,movement,async exportModel(){
   const b=await new GLTFExporter().parseAsync(root,{binary:true})
   download(b as ArrayBuffer,'Xuedao-A01.glb')
  },dispose(){
   movement.dispose();observer.disconnect();controls.dispose();dispose(root);renderer.dispose()
-  canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointerup',up)
+  stopZoom()
  }}
 }
