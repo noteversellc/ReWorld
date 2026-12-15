@@ -1,4 +1,5 @@
 import {Nickname} from './Nickname'
+import {VideoUpload} from './VideoUpload'
 import {tr} from './locale'
 import {Dictate} from './Voice'
 import {useState} from 'react'
@@ -55,5 +56,6 @@ export function Photo({community,busy,onSend,preview,head,gate,initialPart,dirty
  {image&&<label className="append"><input type="checkbox" checked={rights} onChange={e=>allow(e.target.checked)}/>{tr('我有权分享，同意用于本次核验')}</label>}</>:<p>{tr("照片或说明任选其一。说明对参与者可见，照片仅你和维护者可看。请避开人脸、车牌，只发有权分享的照片。")}</p>}
  <Nickname value={nickname} set={setNickname} disabled={busy}/>
  <button className="primary" disabled={(!image&&!note.trim())||busy||working||!!(community&&image&&!rights)} onClick={()=>onSend({nickname,rights,photo:gate&&image?part:undefined,image:image.split(',')[1],changes,note:note.trim()||(gate?tr(fields[part].name)+tr("现场照片"):'')})}>{!image?tr("提交说明"):color?tr("提交照片和改色建议"):tr("提交照片")}</button>
+ <VideoUpload site="sjtu" target={gate?part:'spot'} guest={community} disabled={busy}/>
  </div>
 }
