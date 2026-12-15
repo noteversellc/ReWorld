@@ -158,10 +158,12 @@ export function navigate(camera:T.PerspectiveCamera,canvas:HTMLCanvasElement,con
   else if(i!==4&&camera.aspect<1)p.sub(q).multiplyScalar(i===1?1.58:i===0?1.69:1.42).add(q)
   glide(p,q,i===4,instant)
  }
- canvas.addEventListener('dblclick',e=>{
+ let lastTouchZoom=-Infinity
+ function zoomAt(x:number,y:number,touch=false){
   if(indoor||suspended)return
+  if(touch)lastTouchZoom=performance.now()
   const rect=canvas.getBoundingClientRect()
-  cursor.set(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height)
+  cursor.set(2*(x-rect.left)/rect.width-1,1-2*(y-rect.top)/rect.height)
   cast.setFromCamera(cursor,camera)
   const hit=cast.intersectObject(world,true)[0]
   const ground=cast.ray.intersectPlane(new T.Plane(v(0,1,0),-.08),new T.Vector3())
@@ -173,6 +175,9 @@ export function navigate(camera:T.PerspectiveCamera,canvas:HTMLCanvasElement,con
   const end=point.clone().addScaledVector(offset,distance)
   end.y=Math.max(end.y,floorHeight(end)+1.53)
   glide(end,point,false,false,true)
+ }
+ canvas.addEventListener('dblclick',e=>{
+  if(performance.now()-lastTouchZoom>500)zoomAt(e.clientX,e.clientY)
  })
  function zoom(factor:number){
   manual()
@@ -240,5 +245,5 @@ export function navigate(camera:T.PerspectiveCamera,canvas:HTMLCanvasElement,con
  function focus(point:T.Vector3){
   glide(point.clone().add(v(12,54,38)),point,false)
  }
- return {go,focus,update,zoom,suspend,busy:()=>!!flight,indoor:()=>indoor}
+ return {go,focus,update,zoom,zoomAt,suspend,busy:()=>!!flight,indoor:()=>indoor}
 }

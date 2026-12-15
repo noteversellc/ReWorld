@@ -913,3 +913,10 @@ Chrome 390×844 触屏模拟，正式站 index-Cm_Eda5w 只有五个按钮；预
 > 要改一下部署就脚本，从github拉取最新代码
 
 - 目标：服务器读取 GitHub main 锁定提交，隔离构建，验证后部署，失败可回退。
+- VST-131 已完成。GitHub main、服务器 app/REVISION 和运行容器均为 84c2b262ddb5a314e2615448b1866d08f5bcba8a。服务器通过 HTTPS 拉取，Node 22 容器 npm ci、构建、9 个资产摘要和预检均通过，旧版保留于 release.V611Sr/previous。用旧提交 2022d4e 触发预期拒绝，线上未变。check_public_sjtu 验证地球仪、两项目和搜索，切页中止的车辆模型另行 GET 200 且摘要一致。双指缩放模拟两组均无重复写入或上下文丢失。日常用 sh ops/trial/update.sh 手动触发；不自动监听 push。未进行线上故障回滚演练。
+
+## VST-132 · 沙盘双击交互
+> 我发现一个交互不太好的地方，在沙盘上双击就打开面板，不符合用户习惯。这个如何优化？
+
+- 核查交大画布 pointerup 在 dblclick 之前执行选点，强制展开面板并切换到照片页。
+- 本地复测。初次构建遇到 TS2448/TS2454，已把手势清理放在状态声明之后。够用，双击靠近、单击纠错、拖动和双指缩放保留。易用，面板收起时只浏览，快捷机位不展开面板。乐用，双击不会更改选择或打断草稿、版本。check_browse 修复前一次双击打开面板一次，修复后桌面和手机模拟均为 0 次。studio:build、check_navigation、verify_spots、check_pinch 通过。

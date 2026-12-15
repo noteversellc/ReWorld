@@ -264,5 +264,5 @@ export async function init(canvas:HTMLCanvasElement,initialView=0,onInside:(v:bo
   renderer.shadowMap.needsUpdate=true
   return (visible:boolean)=>{group.visible=visible;renderer.shadowMap.needsUpdate=true}
  }
- return {overlay,preset:(index:number)=>new T.Vector3().fromArray(views[index],3).toArray() as Spot["point"],pinpoint,mark,locate,gate:()=>gate,replaceGate,pilot,go,power,zoom:nav.zoom,ready:()=>detailed}
+ return {overlay,preset:(index:number)=>new T.Vector3().fromArray(views[index],3).toArray() as Spot["point"],pinpoint,mark,locate,gate:()=>gate,replaceGate,pilot,go,power,zoom:nav.zoom,zoomAt:nav.zoomAt,ready:()=>detailed}
 }
