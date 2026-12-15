@@ -51,3 +51,7 @@
 @media(max-width:800px){
  .xdToggle{right:6px;top:46px;font-size:12px;min-height:36px;padding:6px 10px}
 }
+
+@media(max-width:800px) and (min-height:600px){
+ .xdLayout.xdOverview{grid-template-rows:minmax(0,1fr) min(280px,42%)}
+}

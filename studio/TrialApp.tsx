@@ -125,7 +125,7 @@ function Editor({identity,guest}:{identity:string,guest?:boolean}){
  const status=(i:RecordItem)=>tr(({open:'待审核',accepted:'试验版已采用',withdrawn:'已撤回',returned:'已退回'})[i.state])
  const downloads=<div className="xdOptions"><button onClick={()=>run(async()=>{scene.current!.update(draft);try{await scene.current!.exportModel()}finally{scene.current!.update(shown)}})}><Download size={14}/> GLB</button>
  {!standalone&&<button onClick={()=>run(offline)}>{tr('下载离线版 HTML ↓')}</button>}</div>
- return <div className={collapsed?"xdLayout xdExpanded":"xdLayout"}>
+ return <div className={collapsed?"xdLayout xdExpanded":shot===overview&&tab===0?"xdLayout xdOverview":"xdLayout"}>
  <div className="xdView">
  <canvas ref={canvas} aria-label={tr('学道街共建试点')}/>
  <div className="xdBadge"><MapPin size={14}/> {shot===overview?tr('学道街'):'XD-A01'}　·　{tr('估算模型，待实景核对')}</div>

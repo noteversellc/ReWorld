@@ -132,7 +132,7 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,pick:(par
   const up=new T.Vector3().crossVectors(direction,right)
   const slope=Math.tan(T.MathUtils.degToRad(camera.fov/2))
   const h=canvas.clientHeight
-  const vertical=Math.max(.45,1-2*(h<480?55:74)/h)
+  const vertical=Math.max(.45,1-2*(h<480?70:82)/h)
   let distance=0
   for(const x of [bounds.min.x,bounds.max.x])
    for(const y of [bounds.min.y,bounds.max.y])
