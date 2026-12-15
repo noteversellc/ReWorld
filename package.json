@@ -5,11 +5,18 @@
   "main": "index.js",
   "scripts": {
     "dev": "vite",
-    "build": "npm run pack && tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build",
     "pack": "node model/pack.mjs && node model/stream.mjs",
     "offline": "tsc --noEmit && node model/offline.mjs",
     "studio:build": "tsc --noEmit -p studio && node studio/build.mjs",
-    "studio": "node --experimental-strip-types studio/server.mjs"
+    "studio": "node --experimental-strip-types studio/server.mjs",
+    "assets:fetch": "node model/assets.mjs",
+    "assets:check": "node model/assets.mjs check",
+    "assets:stage": "node model/assets.mjs stage",
+    "predev": "npm run assets:fetch",
+    "prebuild": "npm run assets:fetch",
+    "prestudio:build": "npm run assets:fetch",
+    "preoffline": "npm run assets:fetch"
   },
   "keywords": [],
   "author": "",

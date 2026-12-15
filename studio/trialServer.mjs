@@ -77,6 +77,13 @@ const server=createServer(async(req,res)=>{
     }
     return send('text/html; charset=utf-8',doc.page)
    }
+   if(/^\/assets\/[a-f0-9]{64}$/.test(path)){
+    const file='asset-'+path.slice(8)
+    check(existsSync(file),'missing',404)
+    res.setHeader('Cache-Control','public,max-age=31536000,immutable')
+    res.setHeader('Content-Type','application/octet-stream')
+    return createReadStream(file).on('error',()=>res.destroy()).pipe(res)
+   }
    if(publicFiles.has(path.slice(1))){
     res.setHeader('Cache-Control','public,max-age=3600')
     res.setHeader('Content-Type',path.endsWith('.jpg')?'image/jpeg':path.endsWith('.json')?'application/json':'application/octet-stream')

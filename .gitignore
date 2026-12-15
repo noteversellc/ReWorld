@@ -20,3 +20,11 @@ credentials*.json
 invites.txt
 access.json
 *.log
+
+# ReWorld model exports, runtime packages and textures
+*.blend
+*.glb
+*.glb.gz
+/public/trees.json
+/public/*.jpg
+/studio/earth.jpg

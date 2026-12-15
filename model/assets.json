@@ -1,0 +1,38 @@
+{
+  "public/lakeside.glb.gz": {
+    "size": 464962,
+    "sha256": "39608ae36ae85e3e3db57e1358996f4d07d558b6f865673e9793064dd6fc8365"
+  },
+  "public/districts.glb.gz": {
+    "size": 3945536,
+    "sha256": "6d357c18682ff4b8c2e25183a9d59f0914c4daab0d14315d380024698a19b30e"
+  },
+  "public/highland.glb.gz": {
+    "size": 4746393,
+    "sha256": "a0051c8e26e3a2e7ae6142a17507e2c1c7ddd00044789d3982f40c6a1604b5cf"
+  },
+  "public/pavers.jpg": {
+    "size": 926197,
+    "sha256": "70d3ff969a7421c7ae057b5d16386d11f5e59c6740db643352e1039413f419c4"
+  },
+  "public/pavers-normal.jpg": {
+    "size": 1184345,
+    "sha256": "a5009e409ff0f7b2d19e1316fe5e2b2b4f28e4a6b79990a664be69d4e8a0e690"
+  },
+  "public/trees.json": {
+    "size": 153562,
+    "sha256": "b478e470c288dcd4c2bfeee0fbe1d2a9c39487222393e8f594acd59f04ea8593"
+  },
+  "studio/earth.jpg": {
+    "size": 1629528,
+    "sha256": "85a24885616097b5e06532b7d8e30fa5d749a782e70ea55971dd8539a0899206"
+  },
+  "studio/xuedao.glb": {
+    "size": 205248,
+    "sha256": "bc4f03e0fc930bd926380413bcf3af8f999b7898160b3a9999565ba79e7d8f9a"
+  },
+  "studio/xuhui.glb": {
+    "size": 576488,
+    "sha256": "f6ebf20d47403ad5d479151c2c55b2135e37d63806f980c7bda517fd4fe4d488"
+  }
+}

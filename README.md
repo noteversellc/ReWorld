@@ -1,8 +1,25 @@
-# 思源湖畔
+# ReWorld · 三维沙盘共建
 
 上海交通大学闵行校区主题实时三维沙盘。以[官方地图与湖畔摄影](tasks/references.md)为参考，手工编排闵行校区东西片区、主要道路、水系、运动场及教学生活组团。采用历史校图示意，楼宇位置、数量、尺度和外观有简化。阅览室是想象设计。请勿用作导航或建筑测量。
 
 本项目默认执行[照片级复原验收](docs/photorealism.md)。当前闵行校区为共建验证版。在本机工作台顶部点击“提优化建议”，可以连续保存文字或语音转写，并导出 TXT 交给 AI。
+
+## 获取代码与模型
+
+使用 Node.js 22.17 或更高兼容版本。浏览器体验见 [地球仪](https://reworld.place/)、[闵行校区](https://reworld.place/sjtu) 和 [成都学道街](https://reworld.place/xuedao)。学道街默认显示街区全景，当前部件纠错限于 A01 的临街入口和屋顶。
+
+```sh
+npm ci
+npm run studio:build
+npm run studio
+```
+
+工作台地址为 http://127.0.0.1:5188/earth 。只构建交大独立站时执行 `npm run build`。首次运行 dev、build、studio:build 或 offline 会按 [模型清单](model/assets.json) 下载缺少的运行资源，逐项核对大小和 SHA-256。已校验的文件可离线复用。普通构建不运行 Blender，不需要原始校园 GLB。
+
+- `npm run assets:check` 只验本地文件。默认下载地址为 `https://reworld.place/assets/<sha256>`。可用 `REWORLD_ASSET_BASE` 指定替代 HTTPS 镜像。
+- 离线恢复时先把匹配版本的私有模型备份解压到独立目录，保留 public、studio 层级。运行 `REWORLD_ASSET_DIR=/path/to/backup npm run assets:fetch`。校验失败会停止，不会覆盖本地修改。请先另存不匹配的文件再重新获取。
+- 生成新模型后用 `REWORLD_LOCAL_ASSETS=1 npm run build` 预览本地改动。正式发布前更新清单内变更文件的字节数和 SHA-256，运行 `npm run assets:check` 及 `npm run studio:build`。如替换学道街源模型，还要重新验证部件映射和 studio/trial.ts 的摘要。发布脚本将已校验的运行文件按内容哈希暂存并上传，保留旧哈希供历史版本使用。先验证新资产可读，再提交清单。避免将私有源文件、用户投稿、备份或凭据放进 public。
+- 初始私有备份为 ReWorld-assets-v1-459df255.zip，包含 Blender 场景与 public/campus.glb.gz。要还原中间文件可运行 `gzip -dc /path/to/backup/public/campus.glb.gz > model/campus.glb`。原始模型、压缩副本和运行资源均不进 Git。
 
 ## 在本机体验
 
@@ -30,7 +47,7 @@ uv pip install 'numpy==1.26.4' bpy==4.2.0
 npm run pack
 ```
 
-Blender 源场景为 model/Minhang.blend。model/campus.py 调用 library.py、districts.py、smart_grid.py、street.py、eaves.py，导出 model/campus.glb 和 public/trees.json。房间和楼体使用同一坐标系。npm run pack 会无损压缩生成 public/campus.glb.gz 并逐字节复核。生产构建自动执行该步骤。预览使用支持 WebGL 2 和 DecompressionStream 的现代浏览器。
+Blender 源场景为 model/Minhang.blend。model/campus.py 调用 library.py、districts.py、smart_grid.py、street.py、eaves.py，导出 model/campus.glb 和 public/trees.json。房间和楼体使用同一坐标系。npm run pack 会无损压缩生成 model/campus.glb.gz 并逐字节复核，再生成 public 中的运行分区。该命令只用于重新制作模型。预览使用支持 WebGL 2 和 DecompressionStream 的现代浏览器。
 
 ## 加载与画质
 
@@ -55,7 +72,7 @@ src/grove.ts 根据距离分配树冠和枝干实例。src/daylight.ts、src/sur
 
 站点根路径后加 `#siyuan` 可直达思源门，加 `#vpp` 打开虚拟电厂。除 19 个校园机位，另设电厂总览、光伏、车位和充电区四个机位。门桥和车队由 src/siyuan.ts、src/fleet.ts 在运行时替换 Blender 底图的旧占位体。因此单独打开旧 .blend 或 GLB 看不到这些细节。光伏与充电桩只在电厂图层显示。src/power.ts 模拟 15 分钟内的发电、负荷、充电调度和结算。点暂停、拖动时间轴或重演另一工况即可比较结果。设备、费率及收益为虚构演示，无外部接口。
 
-联网版按 model/stream.mjs 输出的 lakeside.glb.gz 和 districts.glb.gz 分阶段加载，保持同一场景。网站发布目录应包含 index.html、assets、trees.json 和这两份模型。单文件离线版内嵌同样的两份压缩数据。修改基础模型后先执行 npm run build，再执行 npm run offline。
+联网版按 model/stream.mjs 输出的 lakeside.glb.gz 和 districts.glb.gz 分阶段加载，保持同一场景。网站发布目录应包含 index.html、assets、trees.json 和这两份模型。单文件离线版内嵌同样的两份压缩数据。修改基础模型后先执行 npm run pack，更新和验证清单后再执行 npm run build 与 npm run offline。
 
 ### 主动虚拟电厂 · 多楼联动
 

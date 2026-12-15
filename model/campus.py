@@ -3,6 +3,7 @@ import bpy, random, os
 from math import *
 from functools import lru_cache
 bpy.ops.wm.read_factory_settings(use_empty=True)
+os.makedirs('public',exist_ok=True)
 random.seed(800)
 R=random.uniform
 pick=random.choice
