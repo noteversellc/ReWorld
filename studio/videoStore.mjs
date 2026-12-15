@@ -16,7 +16,7 @@ import {open} from 'node:fs/promises'
 import {resolve} from 'node:path'
 import {createHash,randomBytes} from 'node:crypto'
 
-export const DEFAULT_CHUNK_BYTES=4*1024*1024
+export const DEFAULT_CHUNK_BYTES=2*1024*1024
 export const MAX_CHUNK_BYTES=8*1024*1024
 export const MAX_VIDEO_BYTES=1_610_612_736
 const MAX_FRAMES=6
@@ -61,10 +61,14 @@ function resolveMimeType(mimeType,fileName){
  return ''
 }
 
+const ISO_BOXES=new Set(['ftyp','moov','mdat','wide','free','skip','pnot'])
+
 function detectMagic(buf){
  if(buf.length<8)return ''
- if(buf[4]===0x66&&buf[5]===0x74&&buf[6]===0x79&&buf[7]===0x70)return 'mp4'
  if(buf[0]===0x1a&&buf[1]===0x45&&buf[2]===0xdf&&buf[3]===0xa3)return 'webm'
+ const size=buf.readUInt32BE(0)
+ const box=buf.toString('ascii',4,8)
+ if(ISO_BOXES.has(box)&&(size===0||size===1||size>=8))return 'mp4'
  return ''
 }
 
@@ -309,14 +313,22 @@ export function videoStore(dir,check,options={}){
   check(session.author===ctx.me,'denied',403)
   check(session.state==='uploading','invalid',409)
 
-  const p=partPath(uploadId)
-  if(offset>0&&!existsSync(p)){
-   session.uploadedBytes=0
-   saveIndex(db)
-   return {conflict:true,uploadedBytes:0}
-  }
   if(activeChunks.has(uploadId)||offset!==session.uploadedBytes){
    return {conflict:true,uploadedBytes:session.uploadedBytes}
+  }
+  const p=partPath(uploadId)
+  if(offset>0){
+   if(!existsSync(p)){
+    session.uploadedBytes=0
+    saveIndex(db)
+    return {conflict:true,uploadedBytes:0}
+   }
+   const diskSize=statSync(p).size
+   if(diskSize<offset){
+    session.uploadedBytes=diskSize
+    saveIndex(db)
+    return {conflict:true,uploadedBytes:diskSize}
+   }
   }
 
   const now=Date.now()
@@ -333,9 +345,9 @@ export function videoStore(dir,check,options={}){
   let headLen=0
   const hash=createHash('sha256')
   try{
-   fh=await open(p,offset===0?'w':'r+',0o600)
+   if(offset>0&&statSync(p).size>offset)truncateSync(p,offset)
+   fh=await open(p,offset===0?'w':'a',0o600)
    try{chmodSync(p,0o600)}catch{}
-   let pos=offset
    for await(const block of reqStream){
     const buf=Buffer.isBuffer(block)?block:Buffer.from(block)
     if(!buf.length)continue
@@ -355,8 +367,7 @@ export function videoStore(dir,check,options={}){
     hash.update(buf)
     let off=0
     while(off<buf.length){
-     const res=await fh.write(buf,off,buf.length-off,pos)
-     pos+=res.bytesWritten
+     const res=await fh.write(buf,off,buf.length-off,null)
      off+=res.bytesWritten
     }
    }
@@ -383,10 +394,13 @@ export function videoStore(dir,check,options={}){
    return {uploadedBytes:fresh.uploadedBytes}
   }catch(err){
    if(fh){
-    try{await fh.truncate(offset)}catch{}
     try{await fh.close()}catch{}
+    fh=null
    }
    if(offset===0)rmSync(p,{force:true})
+   else if(existsSync(p)){
+    try{truncateSync(p,offset)}catch{}
+   }
    throw err
   }finally{
    activeChunks.delete(uploadId)

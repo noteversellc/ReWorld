@@ -149,7 +149,7 @@ const server=createServer(async(req,res)=>{
   const isVideo=['/api/video/init','/api/video/chunk','/api/video/complete','/api/video/withdraw'].includes(path)
   check(isCampus||isVideo||['/login','/logout','/api/trial'].includes(path),'invalid',404)
   if(path==='/api/video/chunk'){
-   throttle(addr,'video-chunk',400)
+   throttle(addr,'video-chunk',1200)
    check(member||recognized,'login',401)
    const result=await video.chunk(videoCtx,url.searchParams,req.headers,req)
    if(result.conflict){res.statusCode=409;return json({uploadedBytes:result.uploadedBytes})}
@@ -201,7 +201,12 @@ const server=createServer(async(req,res)=>{
   const result=trial(me,place,data)
   if(data.action!=='read'&&member)log(me,data.action)
   return json(result)
- }catch(e){res.statusCode=e.status||400;send('text/plain',e.status?e.message:'invalid')}
+ }catch(e){
+  const status=e.status||(e instanceof SyntaxError?400:500)
+  if(status>=500)console.error(req.method,req.url?.slice(0,80),e.code||e.message)
+  res.statusCode=status
+  send('text/plain',e.status?e.message:status===400?'invalid':'server_error')
+ }
 })
 setInterval(()=>{
  for(const [k,s] of sessions)if(s.until<Date.now())sessions.delete(k)

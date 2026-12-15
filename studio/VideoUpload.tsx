@@ -55,7 +55,7 @@ interface VideoUploadProps{
 }
 
 const MAX_VIDEO_BYTES=1_610_612_736
-const DEFAULT_CHUNK_BYTES=4*1024*1024
+const DEFAULT_CHUNK_BYTES=2*1024*1024
 const MAX_FRAME_BYTES=295*1024
 const MAX_TOTAL_FRAMES_CHARS=1_600_000
 const ALLOWED_EXT=/\.(mp4|m4v|mov|webm)$/i
@@ -395,6 +395,15 @@ export function VideoUpload({site,target='',guest,owner,disabled,year,view,archi
        setPhase({kind:'uploading',uploadId,uploadedBytes:offset,totalBytes:file.size,chunkBytes,resumed})
        doneChunk=true
        break
+      }
+      if(res.status===429){
+       if(attempt===2){
+        setPhase({kind:'paused',uploadId,uploadedBytes:offset,totalBytes:file.size,chunkBytes,resumed})
+        setError(mapError('limit',429))
+        return
+       }
+       await new Promise(r=>window.setTimeout(r,1500*(attempt+1)))
+       continue
       }
       if(res.status>=400&&res.status<500){
        const text=await res.text()
