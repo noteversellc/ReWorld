@@ -3,6 +3,7 @@ import {useSceneTaps} from './useSceneTaps'
 import {Contributors} from './Contributors'
 import {Nickname} from './Nickname'
 import {PublicActions} from './PublicActions'
+import {VideoUpload} from './VideoUpload'
 import {useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Camera,ChevronLeft,Download,RotateCcw,MapPin} from 'lucide-react'
@@ -156,6 +157,7 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
  {tab===0&&shot===overview?<><p>{tr('拖动旋转，双击靠近，滚轮或双指缩放。当前可纠错的建筑为 A01。')}</p>
  <div className="xdOptions">{parts.map(p=><button key={p} onClick={()=>switchPart(p)}>{tr(p==='door'?'临街入口':'屋顶')}</button>)}</div>
  {downloads}
+ {!standalone&&<VideoUpload site="xuedao" target="street" guest={guest} owner={trial.owner} disabled={busy}/>}
  </>:tab===0?<><p>{tr('点选临街立面或屋顶。可以只发线索，也可以先试改。')}</p>
  {base!==head.id&&<p className="xdNote">{tr('草稿基于旧版，请核对最新版本')}</p>}
  <div className="xdOptions">{parts.map(p=><button key={p} aria-pressed={p===part} onClick={()=>switchPart(p)}>{tr(p==='door'?'临街入口':'屋顶')}</button>)}</div>
@@ -174,6 +176,7 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
  <Nickname value={nickname} set={setNickname} disabled={busy}/>
  <label className="xdConsent"><input type="checkbox" checked={rights} onChange={e=>allow(e.target.checked)}/>{tr('我有权分享，同意用于本次核验')}</label>
  <button className="primary" onClick={()=>run(send)} disabled={!rights||!(image||note.trim())||!!year&&!(+year>=1800&&+year<=2026)}>{tr(draft[part]===origin.shape[part]?'提交线索':'提交修改建议')} · {tr(labels[part][draft[part]])}</button>
+ <VideoUpload site="xuedao" target={targets[part]} guest={guest} owner={trial.owner} disabled={busy} year={Number(year)||0} view={view}/>
  </>}
  </>:tab===1?<><button onClick={()=>run(()=>sync())}>{tr('刷新')}</button>
  {!trial.items.length&&<p>{tr('没有待审的建议')}</p>}
@@ -188,6 +191,8 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
  <div className="row">{['return','accept'].map(action=><button key={action} disabled={reason.trim().length<2||action==='accept'&&!!problem} onClick={()=>run(()=>sync(action,{id:item.id,reason}))}>{tr(action==='accept'?'采用到试验版':'退回建议')}</button>)}</div></>}
  {item.own&&item.state!=='withdrawn'&&<button onClick={()=>{if(confirm(tr('删除证据，已采用的几何保留？')))run(()=>sync('withdraw',{id:item.id}))}}>{tr('撤回资料')}</button>}
  </div>}
+ <hr/>
+ <VideoUpload site="xuedao" guest={guest} owner={trial.owner} archiveOnly/>
  </>:<>
  <Contributors versions={trial.versions} selected={version??head.id}
   describe={(v,prev)=>tr(v.shape.door!==prev.shape.door?'临街入口':'屋顶')}

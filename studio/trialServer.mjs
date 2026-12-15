@@ -6,6 +6,7 @@ import {readFileSync,existsSync,appendFileSync} from 'node:fs'
 import {createHash,randomBytes,timingSafeEqual} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
 import {trialStore} from './trialStore.mjs'
+import {videoStore} from './videoStore.mjs'
 import {source,site} from './trial.ts'
 
 const sha=b=>createHash('sha256').update(b).digest('hex')
@@ -20,6 +21,7 @@ if(sha(model)!==source)throw Error('Wrong district')
 const sessions=new Map(),attempts=new Map()
 const check=(ok,message,status=400)=>{if(!ok)throw Object.assign(Error(message),{status})}
 const trial=trialStore(dir,check)
+const video=videoStore(dir,check)
 const place={id:site,asset:source,owner:codes[0]}
 const campus=publicCampus(dir,codes[0],check)
 const guestCookie=dev?'visitor':'__Host-rw-visitor'
@@ -43,7 +45,7 @@ const server=createServer(async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store')
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Referrer-Policy','no-referrer')
- res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self' blob: data:; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; worker-src blob:")
+ res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self' blob: data:; img-src 'self' data: blob:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; worker-src blob:")
  const send=(type,bytes)=>{res.setHeader('Content-Type',type);res.end(bytes)}
  const json=x=>send('application/json',JSON.stringify(x))
  try{
@@ -57,7 +59,8 @@ const server=createServer(async(req,res)=>{
   const recognized=/^[a-f0-9]{64}$/.test(visitor||'')
   const seed=recognized?visitor:randomBytes(32).toString('hex')
   const me=member||'guest-'+sha(seed)
-  if(!member&&!recognized&&['/api/state','/api/campus/state'].includes(path)){
+  const videoCtx={me,owner:me===codes[0],authenticated:!!member}
+  if(req.method==='GET'&&!member&&!recognized&&['/api/state','/api/campus/state'].includes(path)){
    res.setHeader('Set-Cookie',guestCookie+'='+seed+flags+'; Max-Age=2592000')
   }
   if(req.method==='GET'){
@@ -126,22 +129,57 @@ const server=createServer(async(req,res)=>{
     const data=trial(me,place,{action:'photo',id:Number(url.searchParams.get('id'))})
     return send('image/jpeg',Buffer.from(data.split(',')[1],'base64'))
    }
+   if(path==='/api/video/list'){
+    check(['xuedao','sjtu'].includes(url.searchParams.get('site')),'invalid')
+    if(!member&&!recognized)return json([])
+    return json(video.list(videoCtx,url.searchParams.get('site')))
+   }
+   if(path==='/api/video/frame'){
+    check(member||recognized,'denied',403)
+    return send('image/jpeg',video.frame(videoCtx,url.searchParams))
+   }
+   if(path==='/api/video/file'){
+    check(member||recognized,'denied',403)
+    return video.serveFile(videoCtx,url.searchParams,req,res)
+   }
    check(false,'invalid',404)
   }
   check(req.method==='POST'&&req.headers.origin===origin,'denied',403)
   const isCampus=['/api/propose','/api/merge','/api/reject','/api/restore','/api/withdraw'].includes(path)
-  check(isCampus||['/login','/logout','/api/trial'].includes(path),'invalid',404)
+  const isVideo=['/api/video/init','/api/video/chunk','/api/video/complete','/api/video/withdraw'].includes(path)
+  check(isCampus||isVideo||['/login','/logout','/api/trial'].includes(path),'invalid',404)
+  if(path==='/api/video/chunk'){
+   throttle(addr,'video-chunk',400)
+   check(member||recognized,'login',401)
+   const result=await video.chunk(videoCtx,url.searchParams,req.headers,req)
+   if(result.conflict){res.statusCode=409;return json({uploadedBytes:result.uploadedBytes})}
+   return json(result)
+  }
   throttle(addr,'post',100)
   if(path==='/api/propose')throttle(addr,'submission',20)
+  if(path==='/api/video/init')throttle(addr,'video-init',30)
   if(path==='/login')throttle(addr,'login',10)
+  const maxBody=path==='/api/video/complete'?2*1024*1024:path==='/api/video/init'?32768:path==='/api/video/withdraw'?8192:(path==='/api/trial'||path==='/api/propose'?1900000:1024)
   let length=0
   const chunks=[]
   for await(const block of req){
    length+=block.length
-   check(length<=(path==='/api/trial'||path==='/api/propose'?1900000:1024),'invalid',413)
+   check(length<=maxBody,'invalid',413)
    chunks.push(block)
   }
   const data=JSON.parse(Buffer.concat(chunks).toString())
+  if(path==='/api/video/init'){
+   if(!member&&!recognized)res.setHeader('Set-Cookie',guestCookie+'='+seed+flags+'; Max-Age=2592000')
+   return json(video.init(videoCtx,data))
+  }
+  if(path==='/api/video/complete'){
+   check(member||recognized,'login',401)
+   return json(await video.complete(videoCtx,data))
+  }
+  if(path==='/api/video/withdraw'){
+   check(member||recognized,'denied',403)
+   return json(video.withdraw(videoCtx,data))
+  }
   if(path==='/login'){
    const hash=sha(String(data.code).trim())
    const actor=codes.find(c=>timingSafeEqual(Buffer.from(c),Buffer.from(hash)))
@@ -169,6 +207,7 @@ setInterval(()=>{
  for(const [k,s] of sessions)if(s.until<Date.now())sessions.delete(k)
  for(const [k,a] of attempts)if(a.at(-1)<Date.now()-60000)attempts.delete(k)
  campus.clean()
+ video.clean()
  if(existsSync(dir+'/xuedao-trial.json'))trial(codes[0],place,{action:'read'})
 },3600000).unref()
 server.listen(Number(process.env.PORT||5189),dev?'127.0.0.1':'0.0.0.0')

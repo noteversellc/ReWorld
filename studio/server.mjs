@@ -1,5 +1,6 @@
 import {campusAction} from './campusActions.mjs'
 import {trialStore} from './trialStore.mjs'
+import {videoStore} from './videoStore.mjs'
 import {pilot,restoration,watchRestoration} from './remoteRestoration.mjs'
 import {searchLocation,mapTile} from './geodata.mjs'
 import {builder} from './assembly.mjs'
@@ -25,6 +26,7 @@ function validateModel(buf){
 export function serve(dir='output/reworld/data',withSample=false,dispatch=remote){
  mkdirSync(dir,{recursive:true})
  const trial=trialStore(dir,check)
+ const video=videoStore(dir,check)
  const state=resolve(dir,'db.json')
  let db=existsSync(state)?JSON.parse(readFileSync(state,'utf8')):null
  function catalog(me){
@@ -105,6 +107,7 @@ export function serve(dir='output/reworld/data',withSample=false,dispatch=remote
  let ticks=0
  const timer=setInterval(()=>{
   ticks++
+  if(ticks%300===0)video.clean()
   for(const i of db?.ideas??[]){
    if(!i.payload||!i.key||terminal.includes(i.reply.status))continue
    if(['deferred','unconfirmed'].includes(i.reply.status)&&ticks%10)continue
@@ -189,6 +192,24 @@ export function serve(dir='output/reworld/data',withSample=false,dispatch=remote
      const image=trial(hash(token),db?.places.find(p=>p.id===pilot),{action:'photo',id:Number(new URL(req.url,origin).searchParams.get('id'))})
      return send('image/jpeg',Buffer.from(image.split(',')[1],'base64'))
     }
+    if(path==='/api/video/list'){
+     const token=req.headers.cookie?.match(/(?:^|; )rw=([a-f0-9]{48})(?:;|$)/)?.[1]
+     if(!token)return json([])
+     const me=hash(token)
+     return json(video.list({me,owner:Boolean(db&&db.places[0].owner===me),authenticated:true},new URL(req.url,origin).searchParams.get('site')))
+    }
+    if(path==='/api/video/frame'){
+     const token=req.headers.cookie?.match(/(?:^|; )rw=([a-f0-9]{48})(?:;|$)/)?.[1]
+     check(token,'denied',403)
+     const me=hash(token)
+     return send('image/jpeg',video.frame({me,owner:Boolean(db&&db.places[0].owner===me),authenticated:true},new URL(req.url,origin).searchParams))
+    }
+    if(path==='/api/video/file'){
+     const token=req.headers.cookie?.match(/(?:^|; )rw=([a-f0-9]{48})(?:;|$)/)?.[1]
+     check(token,'denied',403)
+     const me=hash(token)
+     return video.serveFile({me,owner:Boolean(db&&db.places[0].owner===me),authenticated:true},new URL(req.url,origin).searchParams,req,res)
+    }
     if(path==='/api/state'){
      let token=req.headers.cookie?.match(/(?:^|; )rw=([a-f0-9]{48})(?:;|$)/)?.[1]
      if(!token){
@@ -218,18 +239,36 @@ export function serve(dir='output/reworld/data',withSample=false,dispatch=remote
     }
     reject('找不到资源',404)
    }
-   check(req.method==='POST'&&req.headers.origin===origin&&db,'请重新打开工作台',403)
-   const token=req.headers.cookie?.match(/(?:^|; )rw=([a-f0-9]{48})(?:;|$)/)?.[1]
+   const isVideo=['/api/video/init','/api/video/chunk','/api/video/complete','/api/video/withdraw'].includes(path)
+   check(req.method==='POST'&&req.headers.origin===origin&&(db||isVideo),'请重新打开工作台',403)
+   let token=req.headers.cookie?.match(/(?:^|; )rw=([a-f0-9]{48})(?:;|$)/)?.[1]
+   if(path==='/api/video/init'&&!token){
+    token=randomBytes(24).toString('hex')
+    res.setHeader('Set-Cookie','rw='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000')
+   }
    check(token,'缺少本地身份',403)
    const me=hash(token)
+   const videoCtx={me,owner:Boolean(db&&db.places[0].owner===me),authenticated:true}
+   if(path==='/api/video/chunk'){
+    const result=await video.chunk(videoCtx,new URL(req.url,origin).searchParams,req.headers,req)
+    if(result.conflict){
+     res.writeHead(409,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
+     return res.end(JSON.stringify({uploadedBytes:result.uploadedBytes}))
+    }
+    return json(result)
+   }
    const buffers=[]
    let size=0
+   const limit=path==='/api/video/init'?32768:path==='/api/video/complete'?2*1024*1024:path==='/api/video/withdraw'?8192:(path==='/api/create'||path==='/api/attach')?12*1024*1024:(path==='/api/trial'||path==='/api/propose'||path==='/api/ideas')?2*1024*1024:8192
    for await(const data of req){
     size+=data.length
-    check(size<=((path==='/api/create'||path==='/api/attach')?12*1024*1024:(path==='/api/trial'||path==='/api/propose'||path==='/api/ideas')?2*1024*1024:8192),'文件过大',413)
+    check(size<=limit,'文件过大',413)
     buffers.push(data)
    }
    const buf=Buffer.concat(buffers)
+   if(path==='/api/video/init')return json(video.init(videoCtx,JSON.parse(buf.toString())))
+   if(path==='/api/video/complete')return json(await video.complete(videoCtx,JSON.parse(buf.toString())))
+   if(path==='/api/video/withdraw')return json(video.withdraw(videoCtx,JSON.parse(buf.toString())))
    if(path==='/api/trial')return json(trial(me,db.places.find(p=>p.id===pilot),JSON.parse(buf.toString())))
    const next=structuredClone(db)
    if(path==='/api/create'||path==='/api/attach'||path==='/api/draft'){

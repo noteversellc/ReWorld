@@ -14,6 +14,10 @@
 .xdPanel .item[aria-pressed=true] small{color:#dcfff0}
 .xdCompare button[aria-pressed=true]{background:#a5f3d3;color:#103e34}
 .xdPanel img{max-width:100%;max-height:260px;margin:12px auto;display:block;border-radius:10px}
+.xdPanel .videoThumb img{max-height:none;margin:0;border-radius:0}
+.xdPanel .videoBox .row button{flex:0 1 auto}
+.xdPanel .videoActions button{flex:1}
+.xdPanel .videoFields select{max-width:none}
 .xdPanel .file{margin-top:0}.xdPanel .row input{min-width:0}.xdPanel .row select{max-width:55%}
 .xdConsent{font-size:13px}.xdConsent input{width:18px;min-height:18px;margin:2px;accent-color:#136854}
 .xdPanel .xdNote{background:#fff2d9;color:#744519;padding:10px;border-radius:9px}
