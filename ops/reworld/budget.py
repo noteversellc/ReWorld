@@ -40,7 +40,7 @@ def evaluate(state,window,now):
     if not 0<left<=604800 or not 0<=used<=100:raise ValueError('invalid week')
     day=1+(604800-left)//86400
     limit=min(100,day*16)
-    if state and (reset<state['reset'] or (reset>state['reset'] and now<state['reset'])):
+    if state and reset<state['reset']:
         raise ValueError('stale window')
     if state and reset==state['reset']:
         used=max(used,state['used'])

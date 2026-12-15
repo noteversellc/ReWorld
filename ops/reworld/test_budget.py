@@ -58,4 +58,7 @@ with TemporaryDirectory() as d:
     try:step(18,1030,604800+7200)
     except ValueError:pass
     else:raise AssertionError('forward 7200s reset jump accepted')
-print('PASS resetsAt jitter tolerance and stale/jump rejections')
+    # Valid mid-week upstream window re-anchor (0 < reset - now <= 604800) resets to Day 1 conservatively
+    re=checkpoint(Path(d),lambda:dict(usedPercent=7,resetsAt=1030+571921),lambda s:calls.append(s['limit']) or True,lambda:1030)
+    assert re['reset']==1030+571921 and re['day']==1 and re['limit']==16 and re['used']==7 and not re['stopped'] and not re['notified']
+print('PASS resetsAt jitter tolerance, upstream re-anchor, and stale/jump rejections')
