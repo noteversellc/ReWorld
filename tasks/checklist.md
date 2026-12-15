@@ -920,3 +920,90 @@ Chrome 390×844 触屏模拟，正式站 index-Cm_Eda5w 只有五个按钮；预
 
 - 核查交大画布 pointerup 在 dblclick 之前执行选点，强制展开面板并切换到照片页。
 - 本地复测。初次构建遇到 TS2448/TS2454，已把手势清理放在状态声明之后。够用，双击靠近、单击纠错、拖动和双指缩放保留。易用，面板收起时只浏览，快捷机位不展开面板。乐用，双击不会更改选择或打断草稿、版本。check_browse 修复前一次双击打开面板一次，修复后桌面和手机模拟均为 0 次。studio:build、check_navigation、verify_spots、check_pinch 通过。
+- VST-132 已推送并由服务器从 GitHub main 部署 dfa5bf3，备份 release.IVGy47/previous。公网 check_browse.mjs 的相机靠近断言、面板状态、单击、草稿与版本保留均通过，覆盖桌面与 Chrome 手机触屏模拟。未在实体手机验证。
+
+## VST-133 · 学道街手机录像
+> 今天为学道街的照片级复原，录制了10分钟录像，这个录像在手机上可以使用吗
+
+- 核对现有手机投稿与复原能力。
+
+- 已核实学道街手机投稿为单张图片，当前无原视频上传与视频自动建模。建议留存原片，明确拍摄路径，选帧用于有依据的局部核对。仅答疑，未部署。
+
+## VST-134 · 两处沙盘交互一致性
+> 为什么两个示例沙盘的UI不一样呢？学道街不能双击放大，是因为沙盘的成熟度吗
+
+- 交大相机接入了双击定位，学道街试点只监听单击选部件。统一浏览手势并复核桌面及触屏。
+
+## VST-135 · 双机实拍资料
+> iPhone和Pixel分别录制一段。长短不一样。录像是沿着学道街步行拍摄的。iPhone的文件 8分钟时长，900多M很大
+
+- 两段实拍尚未收到。保留两份原片和各自时间线，按共同地标配准，避免强制等长或用邻近时间冒充同机位。现有公开入口不接收视频。
+- VST-134 已部署 c039656，备份 release.9RyVWS/previous。够用，学道街支持双击与双点平滑聚焦；易用，两项目复用 useSceneTaps 和页签、底部收放位置；乐用，放大不改变编辑对象、草稿、面板或版本。初测相机高度未采集，改用视图矩阵；另一次校园高度等待超时，改在面板调整后的帧采样。studio:build、check_navigation、check_xuedao、本机与公网 check_browse 已通过。桌面和 Chrome 模拟触屏，未进行真机测试。漫游模式仍用步行操作。
+- VST-135 在本机 output/private/xuedao-video 按设备准备原片目录，确认被 Git 忽略。尚无文件，未处理或上传，公开网页未新增视频入口。
+
+## VST-136 · 统一沙盘交互和 UI
+> 希望你认真review一下代码，不论新建还是已有沙盘，交互和UI都应该一致。
+
+- 对照交大、学道街、导入 GLB、生成街区和无模型草稿，统一公共工具栏、工作区和手势，保留权限与模型能力差异。
+- 代码审查发现三套独立的工具栏与工作区、横屏隐藏工具栏、独立 GLB 缺少按点靠近和返回全景、移动到扩展街区后全景仍取原始中心。已抽取 SceneView、SceneHeading、PublicActions、orbitView，并复用 useSceneTaps。退出漫游恢复相机近裁面。异步解析取消后不再接管新画布。
+- 够用：已有示例、直接创建、草稿补传、街区扩展均可全景、双击靠近、收展面板；保留原权限与编辑路径，普通 GLB 不显示需要可行走地面的漫游。无模型时只显示生成或添加入口。
+- 易用：公开页共用语言、地球选点、下载、账号顺序和面板标题。手机和桌面切换全景不误开面板，填写中的纠错说明与版本查看状态受保护。独立项目随手纠错打开当前项目的建议对话。
+- 乐用：窄屏固定收展按钮，其余快捷项可横向滚动，面板与画布分区；浏览时相机动画允许中断并尊重减少动态效果设置。核查 output/v102/{phone,sjtu-mobile}.png、output/v82/created-375.png。
+- npm run studio:build、check_create、check_versions、check_scene_layout、check_walk、check_locales、check_browse、check_xuedao、check_explore 通过。新增用 WebGL 视图矩阵验证双击与全景恢复、向东扩展 300 米后全景中心随之移动。使用 Chrome 触屏模拟，未实测物理手机。已推送 ff7eee6 至 origin/main，线上验收中。
+- 已完成。远端发布脚本报告 Live revision ff7eee688c3917f9031c4e3acaeffea6da0c8d6e，9 项资产校验成功。SCENE_URL=https://reworld.place node tasks/check_scene_layout.mjs 在 /xuedao 和 /sjtu 均输出 PASS，1280×800、375×812、667×375 下画布、侧栏与顶栏尺寸一致，收展按钮在画布范围内，面板收起时视野增大。
+
+## VST-137 · 手机直传录像与开发分工评估
+> 另外，希望把手机上的录像直接上传，而不需要本地电脑中转。这个需求是否合理？鉴于目前为止，你的编码表现，我是否应该把编码工作给 Agy+Gemini Neon，只把3D建模能力留给 GPT-6.3 Astra。
+
+- 已核对学道街 TrialApp.tsx 的图片限制、交大 Photo.tsx 和 trialServer.mjs 的照片处理路径。现有流程无法接收视频。建议手机分片上传至 ReWorld、服务器私有归档，先用学道街两段实拍验证恢复、校验、撤回与抽帧。分工建议以同任务对照验收，暂无同条件编码实测。评估完成，视频上传与真机验证待实施，未改应用、未提交或部署。
+
+## VST-138 · 接管交大闵行校区沙盘会话
+> 我们把制作交大闵行校区3D沙盘的会话接管过来
+
+- 已完成上下文交接。核对本机原会话「制作交大闵行校区3D沙盘」01a26f74-40af-72f0-9b40-6b9c9577a3b4 末轮、VST-129、135–137、docs/photorealism.md 及 main 的 ff7eee6。保留原有未提交清单。默认 Node 执行 npm run assets:check 报 model/assets.mjs:1 SyntaxError: Unexpected token {，切换本机 Node v22.22.0 后 ReWorld assets: check 9。
+- 校园仍为共建验证版，全校实景比对和报告者手机缩放复测待完成。学道街两段原片未收到，手机直传与开发分工仍为建议。本次仅更新清单，未改应用、提交或部署。
+
+## VST-139 · 交大闵行校区独立工作树（待确认）
+> 你单独开一个Worktree吧。先建议工作树和工作目录的命名 工作树工作目录可以选择/Volumes/ExtDisk/worktree
+
+- git worktree list 仅有 main。拟从 ff7eee6 新建分支 campus/sjtu-minhang，工作树 reworld-sjtu-minhang，完整路径 /Volumes/ExtDisk/worktree/reworld-sjtu-minhang。父目录存在，未发现同名分支或目录。按 AGENTS.md 等待名称与路径确认，未创建、提交或部署。
+
+## VST-140 · 与 Agy 对齐 ReWorld 的分支策略
+> 我觉得你对reworld的理解有问题，你和agy对齐一下本项目的认知：有没有必要为每一个沙盘创一个分支
+
+- 核对平台设计、版本与部署机制，征询 Agy。VST-139 暂缓，未创建工作树。
+- 已完成对齐。[Agy Gemini Neon 原文](reviews/VST-140-agy.md)。首次调用报 Eligibility check failed: Get "https://www.googleapis.com/oauth2/v2/userinfo": EOF，代理重试遇到 print timeout after 1m0s with the turn still in progress 及 --model gemini-4-neon-xhigh conflicts with --effort=low，使用系统 SOCKS 代理并移除冲突参数后收到完整回答。
+- 对照 docs/ReWorld-design.md、studio/trialStore.mjs、README 与 git worktree list。沙盘按项目和内容版本管理，Git 短分支按开发任务，工作树按协作者。已有 reworld-agy-dev，撤回 VST-139 的校园专属命名，改建议 reworld-codex-dev（/Volumes/ExtDisk/worktree/reworld-codex-dev），待确认，未创建、提交或部署。
+
+## VST-141 · 创建 Codex 开发工作树
+> 确认，按这个名称和路径创建工作树吧。
+
+- 承接 VST-139、140，从 main 创建 feat/reworld-codex-dev 并核验。
+- VST-139、141 已完成。git worktree list、rev-parse --show-toplevel、branch --show-current 和 HEAD 核对通过，/Volumes/ExtDisk/worktree/reworld-codex-dev 位于 feat/reworld-codex-dev，基准 main ff7eee688c3917f9031c4e3acaeffea6da0c8d6e。初始检出干净，随后复制未提交的清单和 VST-140 评审，保留主仓库原件。未提交、推送或部署。
+
+## VST-142 · Orchestrator 协调分工与三工作树环境就绪
+> 你作为Orchestrator来协调agy和codex的工作。是否需要新的worktree你自己拿主意
+
+- 决策：采用现有三工作树拓扑，不新建第四个常驻工作树。主库 `/Volumes/ExtDisk/Projects/ReWorld`（`main`）由 Orchestrator 负责任务拆解、`tasks/checklist.md` 单一写入、跨分支审查验收、合入与发布；`/Volumes/ExtDisk/worktree/reworld-agy-dev` 供 Agy 执行前端/全栈与交互工程短分支；`/Volumes/ExtDisk/worktree/reworld-codex-dev` 供 Codex 执行 Blender Python 三维建模与照片级复原短分支。
+- 环境就绪与验证：已在 `reworld-agy-dev` 与 `reworld-codex-dev` 通过 APFS CoW 同步 `node_modules`，用 Node v22.22.0 完成 9 项运行资产本地恢复与 `assets:check` SHA-256 校验，双端 `tsc --noEmit` 与 `tsc --noEmit -p studio` 通过；`reworld-codex-dev` 另同步 `.venv`（`bpy 4.2.0`、`numpy 1.26.4`）及基础 `.blend`/`.glb` 源件并清理重复的未提交清单副本，两处工作树 `git status` 均干净。未提交、未推送、未部署。
+
+## VST-143 · 手机实拍视频分片直传、私有归档与抽帧（Agy · 本轮已验证，待合入）
+> 承接 VST-135、VST-137，在公网共建入口（`/xuedao`、`/sjtu`）与本机工作台实现手机大视频断点分片上传、SHA-256 校验、私有归档、关键帧采样与撤回。
+
+- 分支与工作树：`feat/vst-137-video-upload`（`/Volumes/ExtDisk/worktree/reworld-agy-dev`，提交 `19f9f3d`，基于 `main` `ff7eee6`），涉及 `studio/videoStore.mjs`、`studio/VideoUpload.tsx`、`studio/trialServer.mjs`、`studio/server.mjs`、`studio/TrialApp.tsx`、`studio/Photo.tsx`、`studio/studio.css`、`studio/trial.css`、`studio/messages.json`、`tasks/check_video_upload.mjs` 共 10 个文件。
+- 够用：公网与本机工作台共用 `studio/videoStore.mjs`，提供 `/api/video/{init,chunk,complete,withdraw,list,frame,file}`；默认 4 MiB（上限 8 MiB）流式分片写盘与逐片/整文件 SHA-256 校验、首块 `ftyp`/WebM 魔数检查、单视频 1.5 GiB 与总存储 20 GiB 上限（`REWORLD_VIDEO_MAX_GIB`）、访客 2 条/24h 与成员 6 条/24h 限频、`Range` 206 流式播放、作者/维护者权限隔离、24h 未完成分片清理与 14 天过期/一键撤回删档；无 `ffmpeg` 环境下由浏览器 `<video>`+`<canvas>` 采样最多 6 张 JPEG 关键帧（HEVC 等不支持预览的编码自动降级为 0 帧并照常上传原片）。
+- 易用与乐用：支持 iPhone/Pixel 设备推断、路线/拍摄方向备注、14 天隐私提示、授权勾选、6 语词条与上传进度/暂停续传/刷新断点续传。
+- Orchestrator 独立复测（Node `v22.22.0`）：`npm run studio:build`、`node --experimental-strip-types tasks/check_video_upload.mjs`（单元测试、双端协议与 `/xuedao` 1280×800、`/sjtu` 375×812 Playwright 均通过，零控制台/页面错误）、`check_xuedao.mjs`、`check_locales.mjs`（`PASS 615`）、本地隔离 `trialServer.mjs` 下 `check_scene_layout.mjs`（`PASS /xuedao`、`PASS /sjtu`）全部通过。分支已提交，未合入 `main`、未推送、未部署线上。
+
+## VST-144 · 交大闵行重点片区照片级复原核验与四视角台账（Codex · 本轮已验证，待合入）
+> 承接 VST-022、VST-138，按 `docs/photorealism.md` 核查思源湖核心区、南大门与智能电网大楼片区几何细节、反面封闭与接触关系，建立四视角与侧移缩放自动核验及实景台账。
+
+- 分支与工作树：`model/vst-138-minhang-photorealism`（`/Volumes/ExtDisk/worktree/reworld-codex-dev`，提交 `692a852`，基于 `main` `ff7eee6`），涉及 `model/{campus,eaves,lakeshore,library,smart_grid,south_gate}.py`、`model/assets.json`、`tasks/check_model.py`、`tasks/check_minhang_photorealism.mjs`、`docs/ReWorld-minhang-photorealism.md` 共 10 个文件，与 `feat/vst-137-video-upload` 改动文件零交集、`git merge-tree` 零冲突。
+- 实景修订与边界：补齐包图退台实体楼板/窗台/东翼背侧窗带与北入口双圆砖柱、燕云亭八角台基与栈道桩梁衔接、南大门 18.96 m 双面门框/雀替/岗亭背窗/题字石背框、智能电网办公与实验楼西侧窗/百叶/女儿墙及广场接地；[台账](../docs/ReWorld-minhang-photorealism.md) 分片区列明参考资料、已核查项、推断与待补拍项；闵行全校仍为共建验证版，未通过全校照片级验收。
+- 资产与 Orchestrator 独立复测：`python3 tasks/check_model.py`（36 组、9,015 种植点，南大门 18.96 m、智能电网 23.55/12.21 m）、`npm run assets:check`（`ReWorld assets: check 9`：`public/lakeside.glb.gz` 580,427 B / `193cb9ef...`、`public/districts.glb.gz` 4,253,080 B / `edec327c...`，`trees.json` 未变）、`npm run build`、`node tasks/check_navigation.mjs` 与 `node tasks/check_minhang_photorealism.mjs`（47s 正常退出，桌面 1280×800 41 张、手机模拟 390×844 28 张共 69 张，零报错及着色器告警）均通过，并已完成目视抽检。分支已提交，新哈希资产尚未上传服务器，未合入 `main`、未推送、未部署线上。
+
+## VST-145 · 合入双线分支、上传新模型资产并发布线上（进行中）
+> 需要
+
+- 按 `README.md` 资产顺序，已将更新后的 `public/lakeside.glb.gz`（`193cb9ef...`）与 `public/districts.glb.gz`（`edec327c...`）暂存并上传至 `172.245.250.66:/opt/reworld-trial/app/`，确认 `https://reworld.place/assets/<sha256>` 返回 HTTP 200 且摘要一致。
+- 进行中：合入 `feat/vst-137-video-upload` 与 `model/vst-138-minhang-photorealism` 至 `main`，完成合入后全套构建与验证，再推送 GitHub 并触发 `ops/trial/update.sh` 发布。
