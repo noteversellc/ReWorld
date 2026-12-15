@@ -41,6 +41,15 @@ function throttle(addr,action,max,period=60000){
 }
 const cookie=dev?'test':'__Host-rw'
 const log=(actor,action)=>appendFileSync(dir+'/events.jsonl',JSON.stringify({actor:codes.indexOf(actor),action,time:Date.now()})+'\n',{mode:0o600})
+function resolveAsset(hash){
+ const direct='asset-'+hash
+ if(existsSync(direct))return direct
+ const candidates=['./xuedao-astra.glb.gz',...(dev?['../public/xuedao-astra.glb.gz','../../public/xuedao-astra.glb.gz','../../../public/xuedao-astra.glb.gz']:[])]
+ for(const candidate of candidates){
+  if(existsSync(candidate)&&sha(readFileSync(candidate))===hash)return candidate
+ }
+ return null
+}
 const server=createServer(async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store')
  res.setHeader('X-Content-Type-Options','nosniff')
@@ -81,8 +90,8 @@ const server=createServer(async(req,res)=>{
     return send('text/html; charset=utf-8',doc.page)
    }
    if(/^\/assets\/[a-f0-9]{64}$/.test(path)){
-    const file='asset-'+path.slice(8)
-    check(existsSync(file),'missing',404)
+    const file=resolveAsset(path.slice(8))
+    check(file,'missing',404)
     res.setHeader('Cache-Control','public,max-age=31536000,immutable')
     res.setHeader('Content-Type','application/octet-stream')
     return createReadStream(file).on('error',()=>res.destroy()).pipe(res)
