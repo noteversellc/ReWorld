@@ -43,3 +43,19 @@ assert hall[0][0]<756 and hall[1][0]>777
 assert hall[0][2]<=-285 and hall[1][2]>=-254
 assert 43<meshes['MainLibrary'][1][1]<44
 assert meshes['AtriumGlass'][0][1]>5
+
+# VST-144: district interfaces in the Y-up export, metres.
+for name in ['LibraryPassage','ReadingRoom','SmartGridPlaza','Lakeside']:
+    assert name in meshes
+passage,room=meshes['LibraryPassage'],meshes['ReadingRoom']
+assert passage[0][2] <= -94 and passage[1][2] >= room[0][2]
+assert passage[0][0] < -11 and room[0][0] < -11 < room[1][0]
+assert room[1][2] >= -64.4
+assert meshes['SouthGate'][0][1] <= .48
+assert meshes['Pavilion'][0][1] <= 0 and meshes['Pavilion'][1][0] > 91
+plaza=meshes['SmartGridPlaza']
+for low,high in [office,lab]:
+    assert abs(low[1]-.73)<.005
+    for axis in [0,2]:
+        assert plaza[0][axis] <= low[axis] < high[axis] <= plaza[1][axis]
+print(f"Gate {hi[1]-.96:.2f} m, office/lab tops {office[1][1]:.2f}/{lab[1][1]:.2f} m")
