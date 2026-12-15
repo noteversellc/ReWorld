@@ -987,23 +987,31 @@ Chrome 390×844 触屏模拟，正式站 index-Cm_Eda5w 只有五个按钮；预
 - 决策：采用现有三工作树拓扑，不新建第四个常驻工作树。主库 `/Volumes/ExtDisk/Projects/ReWorld`（`main`）由 Orchestrator 负责任务拆解、`tasks/checklist.md` 单一写入、跨分支审查验收、合入与发布；`/Volumes/ExtDisk/worktree/reworld-agy-dev` 供 Agy 执行前端/全栈与交互工程短分支；`/Volumes/ExtDisk/worktree/reworld-codex-dev` 供 Codex 执行 Blender Python 三维建模与照片级复原短分支。
 - 环境就绪与验证：已在 `reworld-agy-dev` 与 `reworld-codex-dev` 通过 APFS CoW 同步 `node_modules`，用 Node v22.22.0 完成 9 项运行资产本地恢复与 `assets:check` SHA-256 校验，双端 `tsc --noEmit` 与 `tsc --noEmit -p studio` 通过；`reworld-codex-dev` 另同步 `.venv`（`bpy 4.2.0`、`numpy 1.26.4`）及基础 `.blend`/`.glb` 源件并清理重复的未提交清单副本，两处工作树 `git status` 均干净。未提交、未推送、未部署。
 
-## VST-143 · 手机实拍视频分片直传、私有归档与抽帧（Agy · 本轮已验证，待合入）
+## VST-143 · 手机实拍视频分片直传、私有归档与抽帧（Agy · 已合入并上线）
 > 承接 VST-135、VST-137，在公网共建入口（`/xuedao`、`/sjtu`）与本机工作台实现手机大视频断点分片上传、SHA-256 校验、私有归档、关键帧采样与撤回。
 
-- 分支与工作树：`feat/vst-137-video-upload`（`/Volumes/ExtDisk/worktree/reworld-agy-dev`，提交 `19f9f3d`，基于 `main` `ff7eee6`），涉及 `studio/videoStore.mjs`、`studio/VideoUpload.tsx`、`studio/trialServer.mjs`、`studio/server.mjs`、`studio/TrialApp.tsx`、`studio/Photo.tsx`、`studio/studio.css`、`studio/trial.css`、`studio/messages.json`、`tasks/check_video_upload.mjs` 共 10 个文件。
+- 分支与工作树：`feat/vst-137-video-upload`（`/Volumes/ExtDisk/worktree/reworld-agy-dev`，提交 `19f9f3d`，基于 `main` `ff7eee6`；现已合入 `main` 并清理短分支），涉及 `studio/videoStore.mjs`、`studio/VideoUpload.tsx`、`studio/trialServer.mjs`、`studio/server.mjs`、`studio/TrialApp.tsx`、`studio/Photo.tsx`、`studio/studio.css`、`studio/trial.css`、`studio/messages.json`、`tasks/check_video_upload.mjs` 共 10 个文件。
 - 够用：公网与本机工作台共用 `studio/videoStore.mjs`，提供 `/api/video/{init,chunk,complete,withdraw,list,frame,file}`；默认 4 MiB（上限 8 MiB）流式分片写盘与逐片/整文件 SHA-256 校验、首块 `ftyp`/WebM 魔数检查、单视频 1.5 GiB 与总存储 20 GiB 上限（`REWORLD_VIDEO_MAX_GIB`）、访客 2 条/24h 与成员 6 条/24h 限频、`Range` 206 流式播放、作者/维护者权限隔离、24h 未完成分片清理与 14 天过期/一键撤回删档；无 `ffmpeg` 环境下由浏览器 `<video>`+`<canvas>` 采样最多 6 张 JPEG 关键帧（HEVC 等不支持预览的编码自动降级为 0 帧并照常上传原片）。
 - 易用与乐用：支持 iPhone/Pixel 设备推断、路线/拍摄方向备注、14 天隐私提示、授权勾选、6 语词条与上传进度/暂停续传/刷新断点续传。
-- Orchestrator 独立复测（Node `v22.22.0`）：`npm run studio:build`、`node --experimental-strip-types tasks/check_video_upload.mjs`（单元测试、双端协议与 `/xuedao` 1280×800、`/sjtu` 375×812 Playwright 均通过，零控制台/页面错误）、`check_xuedao.mjs`、`check_locales.mjs`（`PASS 615`）、本地隔离 `trialServer.mjs` 下 `check_scene_layout.mjs`（`PASS /xuedao`、`PASS /sjtu`）全部通过。分支已提交，未合入 `main`、未推送、未部署线上。
+- Orchestrator 独立复测（Node `v22.22.0`）：`npm run studio:build`、`node --experimental-strip-types tasks/check_video_upload.mjs`（单元测试、双端协议与 `/xuedao` 1280×800、`/sjtu` 375×812 Playwright 均通过，零控制台/页面错误）、`check_xuedao.mjs`、`check_locales.mjs`（`PASS 615`）、本地隔离 `trialServer.mjs` 下 `check_scene_layout.mjs`（`PASS /xuedao`、`PASS /sjtu`）全部通过。已随 `main` `226be4b` 推送并上线 `reworld.place`，公网 `/api/video/list` 与 `/xuedao`、`/sjtu` 视频入口实测通过（未写线上测试录像）。
 
-## VST-144 · 交大闵行重点片区照片级复原核验与四视角台账（Codex · 本轮已验证，待合入）
+## VST-144 · 交大闵行重点片区照片级复原核验与四视角台账（Codex · 已合入并上线）
 > 承接 VST-022、VST-138，按 `docs/photorealism.md` 核查思源湖核心区、南大门与智能电网大楼片区几何细节、反面封闭与接触关系，建立四视角与侧移缩放自动核验及实景台账。
 
-- 分支与工作树：`model/vst-138-minhang-photorealism`（`/Volumes/ExtDisk/worktree/reworld-codex-dev`，提交 `692a852`，基于 `main` `ff7eee6`），涉及 `model/{campus,eaves,lakeshore,library,smart_grid,south_gate}.py`、`model/assets.json`、`tasks/check_model.py`、`tasks/check_minhang_photorealism.mjs`、`docs/ReWorld-minhang-photorealism.md` 共 10 个文件，与 `feat/vst-137-video-upload` 改动文件零交集、`git merge-tree` 零冲突。
+- 分支与工作树：`model/vst-138-minhang-photorealism`（`/Volumes/ExtDisk/worktree/reworld-codex-dev`，提交 `692a852`，基于 `main` `ff7eee6`；现已合入 `main` 并清理短分支），涉及 `model/{campus,eaves,lakeshore,library,smart_grid,south_gate}.py`、`model/assets.json`、`tasks/check_model.py`、`tasks/check_minhang_photorealism.mjs`、`docs/ReWorld-minhang-photorealism.md` 共 10 个文件，与 `feat/vst-137-video-upload` 改动文件零交集、`git merge-tree` 零冲突。
 - 实景修订与边界：补齐包图退台实体楼板/窗台/东翼背侧窗带与北入口双圆砖柱、燕云亭八角台基与栈道桩梁衔接、南大门 18.96 m 双面门框/雀替/岗亭背窗/题字石背框、智能电网办公与实验楼西侧窗/百叶/女儿墙及广场接地；[台账](../docs/ReWorld-minhang-photorealism.md) 分片区列明参考资料、已核查项、推断与待补拍项；闵行全校仍为共建验证版，未通过全校照片级验收。
-- 资产与 Orchestrator 独立复测：`python3 tasks/check_model.py`（36 组、9,015 种植点，南大门 18.96 m、智能电网 23.55/12.21 m）、`npm run assets:check`（`ReWorld assets: check 9`：`public/lakeside.glb.gz` 580,427 B / `193cb9ef...`、`public/districts.glb.gz` 4,253,080 B / `edec327c...`，`trees.json` 未变）、`npm run build`、`node tasks/check_navigation.mjs` 与 `node tasks/check_minhang_photorealism.mjs`（47s 正常退出，桌面 1280×800 41 张、手机模拟 390×844 28 张共 69 张，零报错及着色器告警）均通过，并已完成目视抽检。分支已提交，新哈希资产尚未上传服务器，未合入 `main`、未推送、未部署线上。
+- 资产与 Orchestrator 独立复测：`python3 tasks/check_model.py`（36 组、9,015 种植点，南大门 18.96 m、智能电网 23.55/12.21 m）、`npm run assets:check`（`ReWorld assets: check 9`：`public/lakeside.glb.gz` 580,427 B / `193cb9ef...`、`public/districts.glb.gz` 4,253,080 B / `edec327c...`，`trees.json` 未变）、`npm run build`、`node tasks/check_navigation.mjs` 与 `node tasks/check_minhang_photorealism.mjs`（47s 正常退出，桌面 1280×800 41 张、手机模拟 390×844 28 张共 69 张，零报错及着色器告警）均通过，并已完成目视抽检。新哈希资产已上传并在公网 `reworld.place` 逐字节校验通过，已随 `main` `226be4b` 部署上线。
 
-## VST-145 · 合入双线分支、上传新模型资产并发布线上（进行中）
+## VST-145 · 合入双线分支、上传新模型资产并发布线上（已发布并验证）
 > 需要
 
-- 按 `README.md` 资产顺序，已将更新后的 `public/lakeside.glb.gz`（`193cb9ef...`）与 `public/districts.glb.gz`（`edec327c...`）暂存并上传至 `172.245.250.66:/opt/reworld-trial/app/`，确认 `https://reworld.place/assets/<sha256>` 返回 HTTP 200 且摘要一致。
-- 进行中：合入 `feat/vst-137-video-upload` 与 `model/vst-138-minhang-photorealism` 至 `main`，完成合入后全套构建与验证，再推送 GitHub 并触发 `ops/trial/update.sh` 发布。
+- 资产上传与前置校验：在 `reworld-codex-dev` 暂存并上传 `asset-193cb9efdab29a0c7553db66d7da1c8caa98193bf803ec6541510c1e5f057b87`（`580,427` B）与 `asset-edec327ca37a96e66f1a7e0a3bb542c2e7878d9cb166340be22b92424e2319d6`（`4,253,080` B）至 `172.245.250.66:/opt/reworld-trial/app/`，确认 `https://reworld.place/assets/<sha256>` 返回 HTTP 200 且 SHA-256 一致后才推送代码。
+- 合入与集成门禁：在 `main` 提交清单记录（`0e581db`）后合入 `feat/vst-137-video-upload` 与 `model/vst-138-minhang-photorealism`（最终发布提交 `226be4b19010c7e5ef6bb92a5826642f7587b6ad`），同步本地模型源件并跑通 `assets:check`（9 项）、`check_model.py`、`npm run build`、`npm run studio:build`、`npm run offline`（16,641,661 B）、`check_video_upload.mjs` 与 `check_navigation.mjs`，保留 `AVPP/` 与 `seahorse`（`feat/reworld-avpp`）未动。
+- 线上部署与只读验收：`git push origin main` 后执行 `sh ops/trial/update.sh 226be4b19010c7e5ef6bb92a5826642f7587b6ad`，输出 `Live revision 226be4b19010c7e5ef6bb92a5826642f7587b6ad; backup /opt/reworld-trial/release.M38Sz8/previous`。公网 `node tasks/check_public_sjtu.mjs`、`SCENE_URL=https://reworld.place node tasks/check_scene_layout.mjs`（`PASS /xuedao`、`PASS /sjtu`）、`lakeside.glb.gz` 与 `districts.glb.gz` 逐字节 SHA-256 校验、`/api/video/list?site={xuedao,sjtu}` 及 Chrome 390×844 下 `/xuedao`、`/sjtu?spot=grid` 视频上传入口均通过（线上 Cloudflare 自动注入的 `beacon.min.js` 按既定 CSP 策略拦截，无其他控制台或页面错误）。
+- 工作树收尾：`reworld-agy-dev` 与 `reworld-codex-dev` 均已快进至 `226be4b` 并通过 `assets:check`（9 项），已删除 `feat/vst-137-video-upload` 与 `model/vst-138-minhang-photorealism`。本条最终上线记录留在本地未再次提交推送。
+
+## VST-146 · 修复线上视频分片写入 EPERM（CentOS 7 容器 pwritev2 限制）与 MOV 兼容（进行中）
+> 上传视频不成功，请排查原因
+
+- 根因定位：检查 `172.245.250.66:/opt/reworld-trial/data/videos/index.json` 确认 `IMG_5674.mov`（1,020,999,330 B）`init` 成功但首个分片 `uploadedBytes` 保持 0。在生产 CentOS 7（`3.10.0-1160.el7.x86_64`）与 `--read-only --cap-drop ALL --security-opt no-new-privileges` 的 `node:22-alpine` 容器实测复现：`fh.write(buf, off, len, pos)` 传非空位置参数触发 `pwritev2(2)` 并被 seccomp 拦截报错 `Error: EPERM: operation not permitted, write`，`trialServer.mjs` 未带 `status` 捕获后静默返回 `400 invalid`；同容器下改用顺序写入 `fh.write(..., null)`（`w` / `truncateSync`+`a`）可正常写盘。
+- 修复计划：在 `reworld-agy-dev` 切短分支 `fix/vst-146-video-chunk-eperm` 改为顺序写盘、扩展 QuickTime `.mov` 顶层 atom（`wide`/`moov`/`mdat`/`free`/`skip`/`pnot`）魔数识别、默认分片降至 2 MiB、分片限频升至 1200/min、`429` 可重试且 5xx 打日志，再合入上线并以真实多片请求验证公网。
