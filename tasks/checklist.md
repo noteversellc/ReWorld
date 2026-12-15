@@ -864,3 +864,9 @@ Chrome 390×844 触屏模拟，正式站 index-Cm_Eda5w 只有五个按钮；预
 
 - 目标原有目录仅含 Google OAuth 凭据，计划保留在同级 ReWorld-credentials。初始化本地 main，排除私有配置和运行数据，旧目录兼容链接。
 - 已在 /Volumes/ExtDisk/Projects/ReWorld 初始化本地 main，凭据独立保留于同级 ReWorld-credentials（目录 0700）。旧路径符号链接触发沙箱限制，已移除；虚拟环境脚本已改名适配。tsc --noEmit -p studio 通过，重启后 5188 首页、地球仪、学道街和状态接口均 200。初始快照含源码、模型和任务记录，排除 output、环境及凭据。未创建远端或推送。
+
+## VST-124 · GitHub 推送
+> https://github.com/noteversellc/ReWorld.git 把代码推上去
+
+- 已配置 origin，未发现远端分支。HTTPS 写入预检报错 “Permission to noteversellc/ReWorld.git denied to noteversellc.” HTTP 403。检查本机已有 SSH 授权。
+- 已完成。SSH 推送初始提交 6830ddc，远端 refs/heads/main 与本机完整哈希一致，已建立上游跟踪。GitHub 提示 model/campus.glb 83.11 MB 超出建议值 50 MB，文件已被接受。未强推、未改仓库可见性。
