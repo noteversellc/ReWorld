@@ -870,3 +870,18 @@ Chrome 390×844 触屏模拟，正式站 index-Cm_Eda5w 只有五个按钮；预
 
 - 已配置 origin，未发现远端分支。HTTPS 写入预检报错 “Permission to noteversellc/ReWorld.git denied to noteversellc.” HTTP 403。检查本机已有 SSH 授权。
 - 已完成。SSH 推送初始提交 6830ddc，远端 refs/heads/main 与本机完整哈希一致，已建立上游跟踪。GitHub 提示 model/campus.glb 83.11 MB 超出建议值 50 MB，文件已被接受。未强推、未改仓库可见性。
+
+## VST-125 · 校园 GLB 跟踪范围
+> campus.glb应该进github吗？这不是runtime的产物吗？
+
+- 已核实：model/campus.py 导出原始 GLB，npm run build 的 pack 和 stream 读入原件，浏览器加载分区压缩包。已跟踪的 public/campus.glb.gz 解压与原件逐字节相同。建议调整构建依赖后停止跟踪原件。本次仅答疑，未修改构建、索引或远端历史。
+
+## VST-126 · 资产分离与 Git 历史清理
+> 同意，清理Git历史，调整构建流程，把代码和模型资产分离，然后重新推送到GitHub。
+
+- 远端仅 main，旧提交 3743f84a62fb97044283c5440d22ab3905625512。准备离线备份、独立资产恢复、清理两次提交的模型和纹理，验证后按已知远端哈希更新。
+
+## VST-127 · 学道街默认全景
+> 为什么学道街进入后不是看全景？而是进入了XD-A01
+
+- 核对初始相机、提案直达、场景及编辑对象边界。

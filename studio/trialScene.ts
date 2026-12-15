@@ -10,6 +10,7 @@ import {download} from './viewer'
 const anchor=new T.Vector3(-26.2315,0,-7.901)
 const angle=Math.atan2(13.87,-21.063)
 const local=(x:number,y:number,z:number)=>new T.Vector3(x,y,z).applyAxisAngle(new T.Vector3(0,1,0),angle).add(anchor)
+export const overview=4
 const shots=[[0,2.05,10],[7,3,10],[0,23,24],[-4,16,-32]]
 function dispose(group:T.Object3D){
  group.traverse(o=>{
@@ -88,21 +89,66 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,pick:(par
  const baseColor=roof.material.color.clone()
  let doors:T.Group|undefined
  const scene=new T.Scene()
- const camera=new T.PerspectiveCamera(45,1,.06,650)
+ const camera=new T.PerspectiveCamera(45,1,.06,4000)
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  renderer.setPixelRatio(Math.min(devicePixelRatio,2))
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  scene.background=new T.Color(0xc7dce4)
- scene.fog=new T.FogExp2(0xd6e2e5,.007)
+ const fog=new T.FogExp2(0xd6e2e5,.007)
+ scene.fog=fog
  const sun=new T.DirectionalLight(0xffecd0,2.35)
  sun.position.copy(local(-23,38,21));sun.target.position.copy(anchor)
  sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:.1,far:110})
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.018
  scene.add(root,sun,sun.target,new T.HemisphereLight(0xf6fbff,0xe5d3bf,1.65))
  const controls=new OrbitControls(camera,canvas)
- controls.minDistance=1;controls.maxDistance=310;controls.maxPolarAngle=Math.PI*.492
- const draw=()=>renderer.render(scene,camera)
+ controls.minDistance=1;controls.maxDistance=2500;controls.maxPolarAngle=Math.PI*.492
+ const bounds=new T.Box3().setFromObject(root)
+ const center=bounds.getCenter(new T.Vector3())
+ let autoFit=false
+ let wideLight=false
+ const draw=()=>{
+  const distance=controls.enabled?camera.position.distanceTo(controls.target):0
+  const near=distance>110?1:.06
+  if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix()}
+  fog.density=.007/Math.max(1,distance/42)
+  const wide=distance>90
+  if(wide!==wideLight){
+   wideLight=wide
+   const radius=wide?225:25
+   sun.shadow.bias=wide?-.00055:0
+   sun.shadow.normalBias=wide?.15:.018
+   const focus=wide?center:anchor
+   sun.target.position.copy(focus)
+   sun.position.copy(local(-23,38,21)).sub(anchor).multiplyScalar(wide?6:1).add(focus)
+   Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:wide?580:110})
+   sun.shadow.camera.updateProjectionMatrix()
+  }
+  renderer.render(scene,camera)
+ }
+ function fitDistrict(){
+  const direction=new T.Vector3(.16,1,.64).normalize()
+  const right=new T.Vector3().crossVectors(camera.up,direction).normalize()
+  const up=new T.Vector3().crossVectors(direction,right)
+  const slope=Math.tan(T.MathUtils.degToRad(camera.fov/2))
+  const h=canvas.clientHeight
+  const vertical=Math.max(.45,1-2*(h<480?55:74)/h)
+  let distance=0
+  for(const x of [bounds.min.x,bounds.max.x])
+   for(const y of [bounds.min.y,bounds.max.y])
+    for(const z of [bounds.min.z,bounds.max.z]){
+     const delta=new T.Vector3(x,y,z).sub(center)
+     const extent=Math.max(Math.abs(delta.dot(right))/(camera.aspect*.94),Math.abs(delta.dot(up))/vertical)
+     distance=Math.max(distance,delta.dot(direction)+extent/slope)
+    }
+  controls.target.copy(center)
+  camera.position.copy(center).addScaledVector(direction,distance)
+  controls.update();draw()
+ }
+ controls.addEventListener('start',()=>{autoFit=false})
  function go(i:number){
+  autoFit=i===overview
+  if(autoFit){fitDistrict();return}
   const [x,y,z]=shots[i]
   camera.position.copy(local(x,y,z))
   controls.target.copy(local(0,2.18,i===2?-7:i===3?-14:0))
@@ -133,9 +179,11 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,pick:(par
  const observer=new ResizeObserver(()=>{
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return
-  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();draw()
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(autoFit&&controls.enabled)fitDistrict();else draw()
  })
- observer.observe(canvas);controls.addEventListener('change',draw);go(0)
+ observer.observe(canvas);controls.addEventListener('change',draw)
+ camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
+ camera.updateProjectionMatrix();go(overview)
  roof.userData.wall=true
  const movement=walker(canvas,camera,controls,root,draw,walk)
  return {go,update,movement,async exportModel(){

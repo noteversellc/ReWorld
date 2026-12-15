@@ -7,7 +7,7 @@ import {Camera,ChevronLeft,Download,RotateCcw,MapPin} from 'lucide-react'
 import {useLanguage} from './Language'
 import {tr,locale,setLocale} from './locale'
 import {Dictate} from './Voice'
-import {stage} from './trialScene'
+import {stage,overview} from './trialScene'
 import {source,site,obstacle,initial,targets,validShape,type Part,type Shape,type Trial,type RecordItem} from './trial'
 import {download} from './viewer'
 import './studio.css'
@@ -16,7 +16,7 @@ import './trial.css'
 const standalone=JSON.parse(document.getElementById('personal')!.textContent!)
 const blank:Trial={versions:[{id:0,time:0,shape:initial}],items:[],owner:false}
 const messages:Record<string,string>={login:'请重新登录',invalid:'请检查资料及图片大小',target:'底图或对象已变化，暂停合并',year:'年代不同或未知，仅留作线索',proof:'请补充照片与拍摄方向',conflict:'同一部位已有修改，请对照新版重新提交',refresh:'版本已更新，请刷新',self:'不能审核自己的修改',denied:'请检查邀请码或权限',limit:'请稍后再试',duplicate:'已收到相同资料',note:'仅作线索，不改变模型'}
-const shots=['正面','侧面','全景','背面']
+const shots=['正面','侧面','屋顶','背面','全景']
 const directions=['方向未知','向东北','向东南','向西南','向西北']
 const labels={door:['原始窗带','单门','双门','三门'],roof:['原屋顶','砖红','石板灰']}
 const parts:Part[]=['door','roof']
@@ -46,7 +46,7 @@ function Editor({identity,guest}:{identity:string,guest?:boolean}){
  const [draft,change]=useState<Shape>(initial),[base,bind]=useState(0),[part,select]=useState<Part>('door')
  const [collapsed,collapse]=useState(false)
  const [walking,walk]=useState(false)
- const [shot,look]=useState(0),[before,compare]=useState(false),[tab,open]=useState(0)
+ const [shot,look]=useState(overview),[before,compare]=useState(false),[tab,open]=useState(0)
  const [nickname,setNickname]=useState('')
  const [image,photo]=useState(''),[note,write]=useState(''),[year,date]=useState(''),[view,direction]=useState(0),[rights,allow]=useState(false)
  const [notice,tell]=useState(''),[reason,explain]=useState(''),[review,choose]=useState<number>(),[version,inspect]=useState<number>()
@@ -54,7 +54,7 @@ function Editor({identity,guest}:{identity:string,guest?:boolean}){
  const origin=trial.versions[base]||head
  const active=tab===1&&item?{...head.shape,[item.part]:item.value}:tab===2?trial.versions[version??head.id]?.shape??head.shape:draft
  const shown=before?(tab===0?origin:head).shape:active
- function switchPart(p:Part){select(p);open(0);compare(false);tell('')}
+ function switchPart(p:Part){camera(p==='roof'?2:0);select(p);open(0);compare(false);tell('')}
  function camera(i:number){scene.current?.movement.stop();look(i);scene.current?.go(i)}
  useEffect(()=>{
   let gone=false
@@ -80,7 +80,7 @@ function Editor({identity,guest}:{identity:string,guest?:boolean}){
    if(gone){controller.dispose();return}
    const requested=Number(new URLSearchParams(location.search).get('review'))
    const entry=snapshot.items.find(i=>i.id===requested&&i.own&&i.state!=='withdrawn')
-   if(entry){open(1);choose(entry.id);controller.go(entry.part==='roof'?2:0)}
+   if(entry){open(1);choose(entry.id);const shot=entry.part==='roof'?2:0;look(shot);controller.go(shot)}
    scene.current=controller;set(snapshot);bind(id);change(shape);init(true)
   }
   start().catch(e=>tell(failure(e)))
@@ -123,30 +123,34 @@ function Editor({identity,guest}:{identity:string,guest?:boolean}){
  }
  const problem=item?obstacle(item,trial.versions):''
  const status=(i:RecordItem)=>tr(({open:'待审核',accepted:'试验版已采用',withdrawn:'已撤回',returned:'已退回'})[i.state])
+ const downloads=<div className="xdOptions"><button onClick={()=>run(async()=>{scene.current!.update(draft);try{await scene.current!.exportModel()}finally{scene.current!.update(shown)}})}><Download size={14}/> GLB</button>
+ {!standalone&&<button onClick={()=>run(offline)}>{tr('下载离线版 HTML ↓')}</button>}</div>
  return <div className={collapsed?"xdLayout xdExpanded":"xdLayout"}>
  <div className="xdView">
  <canvas ref={canvas} aria-label={tr('学道街共建试点')}/>
- <div className="xdBadge"><MapPin size={14}/> XD-A01　·　{tr('估算模型，待实景核对')}</div>
- <div className="xdShots">{walking?<>{[['a','左移'],['w','前进'],['s','后退'],['d','右移']].map(([key,label])=><button key={key} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);scene.current?.movement.move(key,true)}} onLostPointerCapture={()=>scene.current?.movement.move(key,false)}>{tr(label)}</button>)}<button onClick={()=>scene.current?.movement.stop()}>{tr('退出漫游')}</button></>:<>{shots.map((s,i)=><button key={s} aria-pressed={i===shot} onClick={()=>camera(i)}>{tr(s)}</button>)}<button disabled={!ready} onClick={()=>scene.current?.movement.start()}>{tr('进入漫游')}</button></>}</div>
+ <div className="xdBadge"><MapPin size={14}/> {shot===overview?tr('学道街'):'XD-A01'}　·　{tr('估算模型，待实景核对')}</div>
+ <div className="xdShots">{walking?<>{[['a','左移'],['w','前进'],['s','后退'],['d','右移']].map(([key,label])=><button key={key} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);scene.current?.movement.move(key,true)}} onLostPointerCapture={()=>scene.current?.movement.move(key,false)}>{tr(label)}</button>)}<button onClick={()=>scene.current?.movement.stop()}>{tr('退出漫游')}</button></>:<>{[overview,0,1,3].map(i=><button key={i} disabled={!ready} aria-pressed={i===shot} onClick={()=>camera(i)}>{tr(shots[i])}</button>)}<button disabled={!ready} onClick={()=>scene.current?.movement.start()}>{tr('进入漫游')}</button></>}</div>
  <button className="xdToggle" aria-controls="xdPanel" aria-expanded={!collapsed} onClick={()=>collapse(!collapsed)}>{tr(collapsed?'展开面板':'收起面板')}</button>
  <div className="xdCompare"><button aria-pressed={before} onClick={()=>compare(!before)}>{before?tr('查看修改'):tr('对照原版')}</button></div>
  <a className="xdCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenFreeMap © OpenMapTiles · © OpenStreetMap · ODbL</a>
  </div>
  <section className="xdPanel" hidden={collapsed} id="xdPanel">
  <div className="row"><small>CHENGDU　/　{standalone?tr('离线编辑'):'v'+head.id}</small><em>{trial.owner?tr('维护者'):guest?tr('访客'):tr('贡献者')}</em></div>
- <h2>{tr('学道街')} · A01</h2>
+ <h2>{tr('学道街')}{shot!==overview&&' · A01'}</h2>
  {!standalone&&<nav>{['现场纠错','提案','版本'].map((k,i)=><button key={i} aria-pressed={i===tab} onClick={()=>{open(i);tell('');compare(false);if(i)run(()=>sync())}}>{tr(k)}</button>)}</nav>}
  {notice&&<p className="xdNote" role="status">{notice}</p>}
  {!ready&&!notice&&<p>{tr('正在打开工作台…')}</p>}
  <fieldset disabled={busy||!ready}>
- {tab===0?<><p>{tr('点选临街立面或屋顶。可以只发线索，也可以先试改。')}</p>
+ {tab===0&&shot===overview?<><p>{tr('拖动查看街区，滚轮或双指缩放。当前可纠错的建筑为 A01。')}</p>
+ <div className="xdOptions">{parts.map(p=><button key={p} onClick={()=>switchPart(p)}>{tr(p==='door'?'临街入口':'屋顶')}</button>)}</div>
+ {downloads}
+ </>:tab===0?<><p>{tr('点选临街立面或屋顶。可以只发线索，也可以先试改。')}</p>
  {base!==head.id&&<p className="xdNote">{tr('草稿基于旧版，请核对最新版本')}</p>}
- <div className="xdOptions">{parts.map(p=><button key={p} aria-pressed={p===part} onClick={()=>{switchPart(p);camera(p==='door'?0:2)}}>{tr(p==='door'?'临街入口':'屋顶')}</button>)}</div>
+ <div className="xdOptions">{parts.map(p=><button key={p} aria-pressed={p===part} onClick={()=>switchPart(p)}>{tr(p==='door'?'临街入口':'屋顶')}</button>)}</div>
  <div className="xdOptions">{labels[part].map((v,i)=><button key={v} aria-pressed={draft[part]===i} onClick={()=>{change({...draft,[part]:i});compare(false)}}>{tr(v)}</button>)}</div>
  <div className="row"><button onClick={()=>{if(standalone){run(offline);return}try{localStorage.setItem(key,JSON.stringify({base,shape:draft}));tell(tr('本机已保存'))}catch{tell(tr('操作未完成'))}}}>{tr('保存我的版本')}</button>
  <button onClick={()=>{if(confirm(tr('重置为最新版'))){change(head.shape);bind(head.id);compare(false);localStorage.removeItem(key);tell('')}}}><RotateCcw size={14}/> {tr('重置为最新版')}</button></div>
- <div className="xdOptions"><button onClick={()=>run(async()=>{scene.current!.update(draft);try{await scene.current!.exportModel()}finally{scene.current!.update(shown)}})}><Download size={14}/> GLB</button>
- {!standalone&&<button onClick={()=>run(offline)}>{tr('下载离线版 HTML ↓')}</button>}</div>
+ {downloads}
  {!standalone&&<><hr/><h3>{tr('提交线索')} · {targets[part]}</h3>
  <Dictate label={tr('补充说明')} value={note} set={write} rule={{kind:'text',limit:300}} append placeholder={tr('哪里和现场不一样？')}/>
  <div className="row">{['拍照','从相册选'].map((label,i)=><label className="file" key={label}><Camera size={15}/> {tr(label)}<input type="file" accept="image/jpeg,image/png" capture={i?undefined:'environment'} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)run(()=>load(f))}}/></label>)}</div>

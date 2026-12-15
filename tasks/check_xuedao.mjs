@@ -1,12 +1,14 @@
 import {chromium} from 'playwright'
-import {readFileSync,writeFileSync,mkdtempSync,copyFileSync,existsSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,copyFileSync,existsSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {spawn} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {site,source,targets} from '../studio/trial.ts'
-const root=resolve('output/v102'),dir=mkdtempSync(root+'/sandbox-')
+const root=resolve('output/v102')
+mkdirSync(root,{recursive:true})
+const dir=mkdtempSync(root+'/sandbox-')
 for(const name of ['earth.jpg','xuedao.glb'])copyFileSync('studio/'+name,dir+'/'+name)
 for(const name of ['trial.html','index.html','offline.html','earth.html','trialServer.mjs'])copyFileSync('output/reworld/build/'+name,dir+'/'+name)
 for(const name of ['lakeside.glb.gz','districts.glb.gz','highland.glb.gz','pavers.jpg','pavers-normal.jpg','trees.json'])copyFileSync('public/'+name,dir+'/'+name)
@@ -40,10 +42,14 @@ try{
   await page.locator('.xdPanel').waitFor()
   assert.equal((await view.boundingBox())[axis],original[axis])
  }
+ await page.waitForSelector('fieldset:not([disabled])')
+ assert.equal(await button('全景').getAttribute('aria-pressed'),'true')
+ await page.screenshot({path:root+'/district.png'})
  await togglePanel('width')
  await button('进入漫游').click()
  await button('退出漫游').click()
  assert.equal(await page.getByLabel('访问码').isVisible(),false)
+ await button('临街入口').click()
  await button('双门').click()
  await page.screenshot({path:root+'/edited.png'})
  await button('对照原版').click()
@@ -59,6 +65,7 @@ try{
  await page.reload()
 
  await page.waitForSelector('fieldset:not([disabled])')
+ await button('临街入口').click()
  assert.equal(await button('双门').getAttribute('aria-pressed'),'true')
  for(const [label,ext] of [['GLB','glb'],['下载离线版 HTML ↓','html']]){
   const wait=page.waitForEvent('download')
@@ -72,6 +79,7 @@ try{
  const offline=await browser.newPage({locale:'zh-CN',offline:true})
  await offline.goto(pathToFileURL(root+'/mine.html').href)
  await offline.waitForSelector('fieldset:not([disabled])',{timeout:10000})
+ await offline.getByRole('button',{name:'临街入口'}).click()
  assert.equal(await offline.getByRole('button',{name:'双门'}).getAttribute('aria-pressed'),'true')
  await offline.close()
  await page.setViewportSize({width:390,height:844})
