@@ -1,11 +1,13 @@
 import {chromium} from 'playwright'
 import {
+ appendFileSync,
  copyFileSync,
  existsSync,
  mkdirSync,
  mkdtempSync,
  readFileSync,
  statSync,
+ truncateSync,
  writeFileSync
 } from 'node:fs'
 import {resolve} from 'node:path'
@@ -39,6 +41,19 @@ function makeSyntheticWebm(totalBytes){
  const buf=Buffer.alloc(totalBytes)
  buf[0]=0x1a;buf[1]=0x45;buf[2]=0xdf;buf[3]=0xa3
  randomBytes(Math.min(1024,totalBytes-4)).copy(buf,4)
+ return buf
+}
+
+function makeSyntheticQuickTimeMov(totalBytes){
+ const buf=Buffer.alloc(totalBytes)
+ buf.writeUInt32BE(8,0)
+ buf.write('wide',4,'ascii')
+ buf.writeUInt32BE(totalBytes-8,8)
+ buf.write('mdat',12,'ascii')
+ const pattern=randomBytes(4096)
+ for(let pos=16;pos<totalBytes;pos+=pattern.length){
+  pattern.copy(buf,pos,0,Math.min(pattern.length,totalBytes-pos))
+ }
  return buf
 }
 
@@ -104,12 +119,14 @@ try{
 
  // --- 1. Unit checks on videoStore storage cap & retention cleanup ---
  {
+  assert.equal(DEFAULT_CHUNK_BYTES,2*1024*1024)
   const unitDir=mkdtempSync(root+'/unit-')
   const check=(ok,msg,status=400)=>{if(!ok)throw Object.assign(new Error(msg),{status})}
   const smallStore=videoStore(unitDir,check,{maxTotalBytes:2000})
   const ctx={me:'guest-a',owner:false,authenticated:false}
   const init1=smallStore.init(ctx,{site:'xuedao',fileName:'a.mp4',mimeType:'video/mp4',totalBytes:1500,rights:true})
   assert.equal(init1.resumed,false)
+  assert.equal(init1.chunkBytes,2*1024*1024)
   assert.throws(()=>smallStore.init(ctx,{site:'xuedao',fileName:'b.mp4',mimeType:'video/mp4',totalBytes:1000,rights:true}),err=>err.status===507)
   // Test cleanup of stale .part (>24h) and archived >14d
   const idxPath=resolve(unitDir,'videos','index.json')
@@ -135,7 +152,48 @@ try{
   assert.equal(res2.purgedExpired,1)
   assert.equal(existsSync(resolve(unitDir,'videos',init2.uploadId+'.bin')),false)
   assert.equal(existsSync(resolve(unitDir,'videos',init2.uploadId+'-frame-0.jpg')),false)
-  console.log('PASS unit: storage cap, 24h .part purge, 14d retention purge')
+
+  // Sequential append, partial-tail truncation on resume, short-.part conflict, and QuickTime wide+mdat magic
+  const seqDir=mkdtempSync(root+'/seq-')
+  const seqStore=videoStore(seqDir,check,{maxTotalBytes:4*1024*1024})
+  const movBuf=makeSyntheticQuickTimeMov(160*1024)
+  const movSha=sha(movBuf)
+  const movC0=movBuf.subarray(0,64*1024)
+  const movC1=movBuf.subarray(64*1024,128*1024)
+  const movC2=movBuf.subarray(128*1024)
+  const seqInit=seqStore.init(ctx,{site:'xuedao',fileName:'IMG_WIDE.MOV',mimeType:'video/quicktime',totalBytes:movBuf.length,rights:true})
+  const partFile=resolve(seqDir,'videos',seqInit.uploadId+'.part')
+  await seqStore.chunk(ctx,new URLSearchParams({id:seqInit.uploadId,offset:'0'}),{'x-chunk-sha256':sha(movC0)},[movC0])
+  assert.equal(statSync(partFile).size,movC0.length)
+
+  // Short .part (< offset) must report conflict with actual disk size and sync index
+  truncateSync(partFile,movC0.length-1024)
+  const shortRes=await seqStore.chunk(ctx,new URLSearchParams({id:seqInit.uploadId,offset:String(movC0.length)}),{'x-chunk-sha256':sha(movC1)},[movC1])
+  assert.deepEqual(shortRes,{conflict:true,uploadedBytes:movC0.length-1024})
+  const repairSlice=movC0.subarray(movC0.length-1024)
+  await seqStore.chunk(ctx,new URLSearchParams({id:seqInit.uploadId,offset:String(movC0.length-1024)}),{'x-chunk-sha256':sha(repairSlice)},[repairSlice])
+  assert.equal(statSync(partFile).size,movC0.length)
+
+  // Trailing stale bytes left on .part from an aborted chunk must be truncated before sequential append
+  appendFileSync(partFile,Buffer.alloc(4096,0xee))
+  assert.equal(statSync(partFile).size,movC0.length+4096)
+  const c1Res=await seqStore.chunk(ctx,new URLSearchParams({id:seqInit.uploadId,offset:String(movC0.length)}),{'x-chunk-sha256':sha(movC1)},[movC1])
+  assert.deepEqual(c1Res,{uploadedBytes:movC0.length+movC1.length})
+  assert.equal(statSync(partFile).size,movC0.length+movC1.length)
+
+  // Failed chunk at offset > 0 must restore .part cleanly to offset
+  await assert.rejects(
+   ()=>seqStore.chunk(ctx,new URLSearchParams({id:seqInit.uploadId,offset:String(movC0.length+movC1.length)}),{'x-chunk-sha256':'0'.repeat(64)},[movC2]),
+   err=>err.status===400&&err.message==='checksum'
+  )
+  assert.equal(statSync(partFile).size,movC0.length+movC1.length)
+
+  const c2Res=await seqStore.chunk(ctx,new URLSearchParams({id:seqInit.uploadId,offset:String(movC0.length+movC1.length)}),{'x-chunk-sha256':sha(movC2)},[movC2])
+  assert.deepEqual(c2Res,{uploadedBytes:movBuf.length})
+  const seqDone=await seqStore.complete(ctx,{uploadId:seqInit.uploadId,sha256:movSha})
+  assert.equal(seqDone.sha256,movSha)
+  assert.deepEqual(readFileSync(resolve(seqDir,'videos',seqInit.uploadId+'.bin')),movBuf)
+  console.log('PASS unit: DEFAULT_CHUNK_BYTES=2MiB, storage cap, purge, wide+mdat QuickTime, sequential append & stale-tail truncation')
  }
 
  // --- 2. HTTP protocol tests against trialServer.mjs ---
@@ -411,7 +469,50 @@ try{
   assert.equal((await ownerApi.get(url+'/api/video/frame?id='+uploadId+'&index=0')).status(),404)
   assert.equal((await (await ownerApi.get(url+'/api/video/list?site=xuedao')).json()).length,0)
  }
- console.log('PASS trialServer HTTP protocol: init/resume/409/chunk/complete/Range/frames/privacy/rate-limit/withdraw')
+  // QuickTime .mov starting with wide (size=8) + mdat atom end-to-end with multi-chunk append & stale tail truncation
+  {
+   const movBuf=makeSyntheticQuickTimeMov(3*128*1024+1337)
+   const movSha=sha(movBuf)
+   const m0=movBuf.subarray(0,128*1024)
+   const m1=movBuf.subarray(128*1024,256*1024)
+   const m2=movBuf.subarray(256*1024)
+   const mi=await otherApi.post(url+'/api/video/init',{
+    data:{site:'xuedao',fileName:'IMG_WIDE_HTTP.MOV',mimeType:'video/quicktime',totalBytes:movBuf.length,rights:true},
+    headers:{origin:url}
+   })
+   assert.equal(mi.status(),200,await mi.text())
+   const {uploadId:movId,chunkBytes}=await mi.json()
+   assert.equal(chunkBytes,2*1024*1024)
+   const mc0=await otherApi.post(url+'/api/video/chunk?id='+movId+'&offset=0',{
+    data:m0,
+    headers:{origin:url,'content-type':'application/octet-stream','x-chunk-sha256':sha(m0)}
+   })
+   assert.equal(mc0.status(),200,await mc0.text())
+   // Inject stale trailing bytes to simulate interrupted chunk write before resume
+   appendFileSync(resolve(dir,'videos',movId+'.part'),Buffer.alloc(2048,0xaa))
+   const mc1=await otherApi.post(url+'/api/video/chunk?id='+movId+'&offset='+m0.length,{
+    data:m1,
+    headers:{origin:url,'content-type':'application/octet-stream','x-chunk-sha256':sha(m1)}
+   })
+   assert.equal(mc1.status(),200,await mc1.text())
+   const mc2=await otherApi.post(url+'/api/video/chunk?id='+movId+'&offset='+(m0.length+m1.length),{
+    data:m2,
+    headers:{origin:url,'content-type':'application/octet-stream','x-chunk-sha256':sha(m2)}
+   })
+   assert.equal(mc2.status(),200,await mc2.text())
+   const mDone=await otherApi.post(url+'/api/video/complete',{
+    data:{uploadId:movId,sha256:movSha},
+    headers:{origin:url}
+   })
+   assert.equal(mDone.status(),200,await mDone.text())
+   const mFile=await otherApi.get(url+'/api/video/file?id='+movId)
+   assert.equal(mFile.status(),200)
+   const downloaded=await mFile.body()
+   assert.equal(sha(downloaded),movSha)
+   assert.deepEqual(downloaded,movBuf)
+   assert.equal((await otherApi.post(url+'/api/video/withdraw',{data:{uploadId:movId},headers:{origin:url}})).status(),200)
+  }
+  console.log('PASS trialServer HTTP protocol: init/resume/409/chunk/complete/Range/frames/privacy/rate-limit/withdraw/QuickTime-wide')
 
  // --- 3. Local workbench studio/server.mjs protocol verification ---
  {
