@@ -885,3 +885,6 @@ Chrome 390×844 触屏模拟，正式站 index-Cm_Eda5w 只有五个按钮；预
 > 为什么学道街进入后不是看全景？而是进入了XD-A01
 
 - 核对初始相机、提案直达、场景及编辑对象边界。
+
+- VST-127 已部署并在 390×844 和 1366×768 两种公网视口通过验收。[手机](../output/v126/public-390.png) [桌面](../output/v126/public-1366.png)。够用，按模型范围计算全景视角，保留提案直达和导出。易用，普通入口先显示街区，点临街入口或屋顶再编辑 A01。乐用，手机画布增大并避开底部工具栏。仍为估算模型，未认定照片级。
+- VST-126 已验证原始 bundle、独立私有 Drive 资产包回读、校园原件逐字节还原及 9 项公网摘要。运行资源走单独的 /assets/<sha256>，线上服务备份 before-assets.UQk28r。两次旧提交已在隔离仓库清理。导出纯源码，在全新目录 npm ci、build、assets:check、studio:build、offline、check_assets 全通过。check_xuedao 隔离交互、check_public_sjtu 公网验收通过。线上学道街和最终源码重建页面摘要相同。保留任务截图，排除模型、贴图、生成树表及私有资料。旧历史离线备份在 output/v126/pre-cleanup.bundle。
