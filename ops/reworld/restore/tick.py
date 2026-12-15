@@ -2,9 +2,12 @@
 from pipeline import *
 
 def tick():
-    lock=(HERE/'run.lock').open('a')
-    try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-    except BlockingIOError:return
+    with (HERE/'run.lock').open('a') as lock:
+        try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:return
+        run_step()
+
+def run_step():
     if (HERE/'paused').exists():return
     statefile=HERE/'state.json'
     state=load(statefile) if statefile.exists() else dict(best='v003',number=4,after=0,stalled=0)
@@ -16,25 +19,45 @@ def tick():
     folder=HERE/('v%03d'%number)
     folder.mkdir(exist_ok=True)
     latest=HERE/('v%03d'%(number-1))
-    previous=load(latest/'report.json') if (latest/'report.json').exists() else last
+    # Gap-only rounds have no report. Compare to the last actual review,
+    # which need not be the current best model.
+    previous=last
+    for index in range(number-1,int(prior.name[1:]),-1):
+        path=HERE/('v%03d'%index)/'report.json'
+        if path.exists():
+            previous=load(path)
+            break
     constraints=previous['review']['missing']+' '+previous['review']['next']
     queries=['学道街沿街商铺 南北两侧 照片 步行实拍 街树 街巷 老古巷','学道街 锦江区 走马街路口 青石桥 路边建筑 视频 门牌 外立面 成都街拍','学道街 四川科技厅 家属院 街道立面 改造 实景 四川省科技厅 老院子','成都学道街 航拍 城市更新 道路整治 街景 锦江区']
-    oldrefs=load(HERE/'references.json')
-    seed=load(HERE/'v003/research.json')['answer']
-    oldrefs+=load(HERE/'v003/evidence.json')
-    if (latest/'evidence.json').exists():oldrefs+=load(latest/'evidence.json')
-    seen=set()
-    oldrefs=[r for r in oldrefs if r.get('sha256') and not (r['sha256'] in seen or seen.add(r['sha256']))]
-    if number==4:
-        research=seed
+    vrefs=video_refs(HERE)
+    prev_shas={r.get('sha256') for r in previous.get('references',[])}
+    # A manifest may contain many more frames than the eight sent to the model.
+    prev_shas.update(previous.get('video_shas',[]))
+    fresh_video=any(r['sha256'] not in prev_shas for r in vrefs)
+    vrefs.sort(key=lambda r:r['sha256'] in prev_shas)
+    history=load(HERE/'references.json')+load(HERE/'v003/evidence.json')
+    if (latest/'evidence.json').exists():history+=load(latest/'evidence.json')
+    oldrefs=list(unique_refs(vrefs+[r for r in history if not is_video(r)]))
+    seen={r['sha256'] for r in oldrefs}
+    if len(vrefs)>=6 and (fresh_video or number%3!=0):
+        research=dict(summary='第一方学道街步行录像，共%d张清晰帧，按区段交错选取。'%len(vrefs),
+                      sources=photos(vrefs),missing=constraints[:900])
+        save(folder/'research.json',dict(answer=research))
+        additions=[]
+    elif number==4:
+        research=load(HERE/'v003/research.json')['answer']
+        additions=research['sources']
     else:
-        research=discover(folder,queries[number%len(queries)]+' '+constraints[:700]+' 已有图片的网址，优先寻找其他来源：'+clean([r['page'] for r in oldrefs[:8]]))
-    if not (folder/'evidence.json').exists():
-        sources=[s for s in research['sources'] if s['image'] and not any(s['image']==r['image'] for r in oldrefs)]
-        refs=collect(sources)+oldrefs
-        save(folder/'evidence.json',refs)
-    refs=load(folder/'evidence.json')
-    fresh=any(r.get('sha256') and r['sha256'] not in seen for r in refs)
+        research=discover(folder,queries[number%len(queries)]+' '+constraints[:700]+' 已有图片的网址，优先寻找其他来源：'+clean([r['page'] for r in oldrefs if not is_video(r)][:8]))
+        additions=research['sources']
+    if (folder/'evidence.json').exists():
+        extra=load(folder/'evidence.json')
+    else:
+        sources=[s for s in additions if s.get('image') and not any(s['image']==r.get('image') for r in oldrefs)]
+        extra=collect(sources) if sources else []
+    refs=list(unique_refs(vrefs+[r for r in extra if not is_video(r)]+oldrefs))
+    save(folder/'evidence.json',refs)
+    fresh=fresh_video or any(r.get('sha256') and r['sha256'] not in seen for r in refs)
     skip=number>5 and not fresh and (state['stalled']>=2 or now-state.get('last_build',0)<21600)
     if skip:
         save(folder/'gap.json',dict(reason='no additional verified photo files',missing=constraints[:900]))
