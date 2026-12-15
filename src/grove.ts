@@ -233,16 +233,22 @@ export function grove(scene:T.Scene,sites:number[][]){
  for(const x of [-34,15])hedge(x,-54.9,22,1.36,1.52)
  for(const side of [-1,1])for(let i=0;i<7;i++)hedge(766.5+side*(26+i*9),-230.5,6.52,2.36,2.05)
  for(const side of [-1,1])for(let j=0;j<7;j++)hedge(side*13,-98-j,2.19,.89,1.6)
+ const nearLimit=165,willowLimit=310
+ const farHeight=trees.reduce((max,tree)=>Math.max(max,tree.h*.5+(tree.willow?willowLimit:nearLimit)),0)
  const last=new T.Vector3(10000,0,0)
+ let distant=false
  return (eye:T.Vector3)=>{
-  if(eye.distanceToSquared(last)<30**2)return false
+  const allFar=eye.y>farHeight
+  if(allFar&&distant)return false
+  if(allFar===distant&&eye.distanceToSquared(last)<30**2)return false
+  distant=allFar
   last.copy(eye)
   const batches=[crown,branches,detail,willow]
   for(const m of batches)m.count=0
   for(const tree of trees){
    const {x,z,h,color,spread}=tree
    const distance=(eye.x-x)**2+(eye.y-h*.5)**2+(eye.z-z)**2
-   if((distance<165**2||tree.willow&&distance<310**2)&&detail.count<45000&&(!tree.willow||willow.count<7100)){
+   if((distance<nearLimit**2||tree.willow&&distance<willowLimit**2)&&detail.count<45000&&(!tree.willow||willow.count<7100)){
     nearTree(tree)
     continue
    }

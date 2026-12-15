@@ -55,14 +55,23 @@ export async function init(canvas:HTMLCanvasElement,initialView=0,onInside:(v:bo
  controls.enableDamping=true;controls.screenSpacePanning=false
  controls.maxDistance=10000;controls.minDistance=.3
  let current=0,stationDetail=false
+ let resizePending=true,lastWidth=0,lastHeight=0,lastRatio=0
  const resize=()=>{
+  resizePending=false
   const {clientWidth:width,clientHeight:height}=canvas
-  if(!width||!height)return
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(3590000/(width*height))))
-  renderer.setSize(width,height,false)
+  if(!width||!height)return false
+  const ratio=Math.min(devicePixelRatio,1.65,Math.sqrt(3590000/(width*height)))
+  if(width===lastWidth&&height===lastHeight&&ratio===lastRatio)return false
+  const aspectChanged=width*lastHeight!==height*lastWidth
+  lastWidth=width;lastHeight=height;lastRatio=ratio
+  renderer.setDrawingBufferSize(width,height,ratio)
   camera.aspect=width/height;camera.updateProjectionMatrix()
+  return aspectChanged
  }
- resize();new ResizeObserver(resize).observe(canvas);window.addEventListener('resize',()=>{resize();if(current===5||current===6)go(current,true)})
+ const scheduleResize=()=>{resizePending=true}
+ resize()
+ new ResizeObserver(scheduleResize).observe(canvas)
+ window.addEventListener('resize',scheduleResize)
  const {world,trees,complete}=await campus()
  progress('正在绘制湖岸与植被…')
  const updateGrove=grove(scene,trees)
@@ -171,6 +180,8 @@ export async function init(canvas:HTMLCanvasElement,initialView=0,onInside:(v:bo
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  let last=performance.now()
  renderer.setAnimationLoop(t=>{
+  // WebGL clears the buffer on resize. Apply the change only in a frame we repaint.
+  if(resizePending&&resize()&&(current===5||current===6)&&!pilot.active()&&!nav.busy())go(current,true)
   const dt=Math.min(.075,(t-last)/1000);last=t
   if(pilot.active())pilot.update(Math.max(0,dt))
   else nav.update(t,dt)
@@ -178,16 +189,17 @@ export async function init(canvas:HTMLCanvasElement,initialView=0,onInside:(v:bo
   const focus=nav.indoor()?camera.position:controls.target
   const closeUp=stationDetail&&camera.position.y<12&&!flight
   const radius=closeUp?23:Math.min(1350,Math.max(94,camera.position.y*1.22))
+  const shadowStep=Math.max(65,sun.shadow.camera.right*.2)
   sun.shadow.normalBias=closeUp?.009:.047
-  if(sun.target.position.distanceTo(focus)>(closeUp?7:42)||Math.abs(radius-sun.shadow.camera.right)>65||(!flight&&renderer.shadowMap.needsUpdate)){
+  if(sun.target.position.distanceTo(focus)>(closeUp?7:42)||Math.abs(radius-sun.shadow.camera.right)>shadowStep||(!flight&&renderer.shadowMap.needsUpdate)){
    sun.target.position.copy(focus)
    sun.position.copy(lightDirection).multiplyScalar(radius*2).add(focus)
    Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:radius*4})
    sun.shadow.camera.updateProjectionMatrix()
    renderer.shadowMap.needsUpdate=true
   }
-  const near=Math.max(.035,camera.position.y*.003)
-  camera.near=near
+  // Keep centimetre-scale road layers distinct at campus altitude.
+  camera.near=Math.max(.035,camera.position.y*.003,(camera.position.y-100)*.12)
   floor(camera)
   const p=camera.position
   const distance=Math.hypot(Math.max(0,Math.abs(p.x-766.5)-4),Math.max(0,p.z+256,-278-p.z),Math.max(0,p.y-4))

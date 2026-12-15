@@ -54,6 +54,7 @@ export function masonry(mat:T.MeshStandardMaterial,kind="facade"){
   vec3 normalWS=normalize(cross(dx,dy));
   vec3 eye=normalize(cameraPosition-local);
   float camDist=distance(cameraPosition,local);
+  float footprint=max(length(dx),length(dy));
   if(local.y<.5 && (local.x< -310. || local.x>1750. || local.z< -852. || local.z>333.)){
     discard;
   }else if(diffuseColor.b>diffuseColor.r*1.8 && diffuseColor.g>diffuseColor.r*2. && local.y<.67){
@@ -91,9 +92,11 @@ export function masonry(mat:T.MeshStandardMaterial,kind="facade"){
     diffuseColor.rgb*=1.-.68*bead;
     totalEmissiveRadiance+=tint*.114*(1.-bead);
   }else if(diffuseColor.g>diffuseColor.r*1.09 && local.y<1.){
-    diffuseColor.rgb*=.59+.31*noise2(uvw*.23)+.21*noise2(uvw*3.)+.19*hash21(floor(uvw*22.));
+    float blades=mix(hash21(floor(uvw*22.)),.5,smoothstep(.015,.065,footprint));
+    float turf=mix(noise2(uvw*3.),.5,smoothstep(.12,.55,footprint));
+    diffuseColor.rgb*=.59+.31*noise2(uvw*.23)+.21*turf+.19*blades;
     vec2 field=vec2(min(abs(local.x+175.5),abs(local.x-291.)),abs(local.z-(local.x<0.?76.5:117.)));
-    float bands=cos(local.z*.93)*.058;
+    float bands=cos(local.z*.93)*.058*(1.-smoothstep(1.5,4.,footprint));
     float variety=noise2(uvw*.073)*.29+noise2(uvw*.017)*.27;
     diffuseColor.rgb*=vec3(.62,.78,.72)*(.64+variety);
     if(local.y>.88&&field.x<23.&&field.y<43.)diffuseColor.rgb*=vec3(.87,1.17,.93)*(1.+bands);
@@ -104,7 +107,8 @@ export function masonry(mat:T.MeshStandardMaterial,kind="facade"){
     diffuseColor.rgb*=vec3(1.24,1.,.92)*(.76+.29*noise2(uvw*.32)+.26*hash21(floor(tile))-.27*seam);
   }else if(local.y>7.&&normalWS.y>.9&&diffuseColor.r<.28&&abs(diffuseColor.g-diffuseColor.r)<.04){
     vec2 seam=abs(fract(uvw/3.3)-.5);
-    diffuseColor.rgb*=.73+.24*noise2(uvw*.3)+.13*noise2(uvw*3.2)-.18*smoothstep(.483,.5,max(seam.x,seam.y));
+    float joints=mix(smoothstep(.483,.5,max(seam.x,seam.y)),.034,smoothstep(.03,.18,footprint));
+    diffuseColor.rgb*=.73+.24*noise2(uvw*.3)+.13*mix(noise2(uvw*3.2),.5,smoothstep(.1,.55,footprint))-.18*joints;
   }else if(diffuseColor.r>diffuseColor.g*2.4){
     vec2 uv=vec2(local.x+local.z,local.y);
     vec2 st=uv*vec2(4.2,12.8);
@@ -120,10 +124,10 @@ export function masonry(mat:T.MeshStandardMaterial,kind="facade"){
   }else if(local.y<1. && diffuseColor.r<.24){
     vec2 texel=uvw*24.;
     float grit=mix(hash21(floor(texel)),.5,smoothstep(23.,90.,camDist));
-    diffuseColor.rgb*=.6+.26*noise2(uvw*.09)+.13*noise2(uvw*.95)+.30*grit+.091*noise2(uvw*8.);
+    diffuseColor.rgb*=.6+.26*noise2(uvw*.09)+.13*mix(noise2(uvw*.95),.5,smoothstep(.4,1.5,footprint))+.30*grit+.091*mix(noise2(uvw*8.),.5,smoothstep(.04,.2,footprint));
   }else{
     vec2 uv=vec2(local.x+local.y,local.z+local.y);
-    diffuseColor.rgb*=.84+.17*noise2(uv*.42)+.12*noise2(uv*4.);
+    diffuseColor.rgb*=.84+.17*noise2(uv*.42)+.12*mix(noise2(uv*4.),.5,smoothstep(.09,.4,footprint));
   }
   `}
   `)
