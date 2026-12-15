@@ -772,6 +772,17 @@ try{
   await card.getByRole('button',{name:'展开清晰关键帧'}).click()
   await card.locator('.videoDenseThumb').nth(2).waitFor()
   assert.equal(await card.locator('.videoDenseThumb').count(),3)
+
+  // Verify dense thumbnails have no black-margin/rounded-corner bleed from .xdPanel img and render full-width (>= 200px)
+  const denseImgStyle=await ownerPage.locator('.xdPanel .videoDenseThumb img').first().evaluate(el=>{
+   const cs=getComputedStyle(el)
+   return {marginTop:cs.marginTop,borderRadius:cs.borderRadius}
+  })
+  assert.equal(denseImgStyle.marginTop,'0px','Unexpected dense thumb marginTop: '+denseImgStyle.marginTop)
+  assert.equal(denseImgStyle.borderRadius,'0px','Unexpected dense thumb borderRadius: '+denseImgStyle.borderRadius)
+  const denseBox=await card.locator('.videoDenseThumb').first().boundingBox()
+  assert(denseBox&&denseBox.width>=200,'Dense thumb too narrow on 375px mobile: '+JSON.stringify(denseBox))
+
   await card.getByRole('button',{name:'东→西 · 南侧立面'}).click()
   assert.equal(await card.locator('.videoDenseThumb').count(),1)
   await card.getByRole('button',{name:'全部区段'}).click()
@@ -781,10 +792,50 @@ try{
   const ownerOverflow=await ownerPage.locator('aside').evaluate(el=>el.scrollWidth-el.clientWidth)
   assert(ownerOverflow<=2,'Owner mobile aside horizontal overflow: '+ownerOverflow)
 
+  // Open fullscreen native <dialog> lightbox from the first dense keyframe
+  await card.locator('.videoDenseThumb button.videoThumbTrigger').first().click()
+  const lightbox=ownerPage.locator('dialog.videoLightbox[open]')
+  await lightbox.waitFor({state:'visible'})
+  await lightbox.getByText('1 / 3').waitFor()
+  await lightbox.getByText(/邻近建筑/).waitFor()
+
+  // Zoom in inside lightbox and assert rendered image width increases significantly
+  const stageImg=lightbox.locator('.videoLightboxStage img')
+  await stageImg.waitFor({state:'visible'})
+  const beforeImgBox=await stageImg.boundingBox()
+  assert(beforeImgBox&&beforeImgBox.width>0,'Lightbox image missing before zoom')
+  await lightbox.getByRole('button',{name:'放大'}).click()
+  await ownerPage.waitForFunction(()=>{
+   const img=document.querySelector('dialog.videoLightbox[open] .videoLightboxStage img')
+   return img&&img.getBoundingClientRect().width>0
+  })
+  const afterImgBox=await stageImg.boundingBox()
+  assert(
+   afterImgBox&&afterImgBox.width>beforeImgBox.width*1.7,
+   `Expected zoomed lightbox img width > ${(beforeImgBox.width*1.7).toFixed(1)}, got ${afterImgBox?.width}`
+  )
+
+  // Keyboard ArrowRight switches to frame 2 / 3
+  await ownerPage.keyboard.press('ArrowRight')
+  await lightbox.getByText('2 / 3').waitFor()
+
+  // Jump to video playback closes lightbox and mounts video.videoPlayer
+  await lightbox.getByRole('button',{name:'跳到此帧播放'}).click()
+  assert.equal(await ownerPage.locator('dialog.videoLightbox[open]').count(),0)
+  const jumpedSrc=await card.locator('video.videoPlayer').getAttribute('src')
+  assert(jumpedSrc&&jumpedSrc.startsWith('/api/video/file?id='),'Unexpected jumped player src: '+jumpedSrc)
+
+  // Reopen lightbox and dismiss via native Escape handling
+  await card.locator('.videoDenseThumb button.videoThumbTrigger').first().click()
+  await lightbox.waitFor({state:'visible'})
+  await ownerPage.keyboard.press('Escape')
+  await lightbox.waitFor({state:'detached'})
+  assert.equal(await ownerPage.locator('dialog.videoLightbox').evaluate(el=>el.open),false)
+
   await card.locator('.videoWithdraw').click()
   await ownerPage.locator('.videoArchiveOnly').getByText('录像已撤回').waitFor()
   await ownerPage.close()
-  console.log('PASS Playwright UI owner 375x812: moderate (pin/approve), dense gallery, segment filter, zero overflow')
+  console.log('PASS Playwright UI owner 375x812: moderate (pin/approve), dense gallery, lightbox zoom/nav/jump/Esc, zero overflow')
  }
 
  assert.deepEqual(uiErrors,[],'Unexpected browser errors: '+JSON.stringify(uiErrors))

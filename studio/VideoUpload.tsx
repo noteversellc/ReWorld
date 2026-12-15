@@ -1,7 +1,9 @@
-import {useCallback,useEffect,useId,useRef,useState} from 'react'
-import {ChevronDown,ChevronUp,Download,Layers,Pause,Pin,Play,RefreshCw,Sparkles,Trash2,Video} from 'lucide-react'
+import {type KeyboardEvent as ReactKeyboardEvent,type PointerEvent as ReactPointerEvent,useCallback,useEffect,useId,useRef,useState} from 'react'
+import {createPortal} from 'react-dom'
+import {ChevronDown,ChevronLeft,ChevronRight,ChevronUp,Download,ExternalLink,Layers,Maximize2,Pause,Pin,Play,RefreshCw,Sparkles,Trash2,Video,X,ZoomIn,ZoomOut} from 'lucide-react'
 import {Nickname} from './Nickname'
 import {locale,tr} from './locale'
+import {type XuedaoFootprint,locateWalkFrame} from './xuedaoFootprints'
 
 export type VideoSite='xuedao'|'sjtu'
 type ProcessingState='ready'|'processing'|'queued'|'failed'|'none'
@@ -68,6 +70,50 @@ type UploadPhase=
  |{kind:'uploading',uploadId:string,uploadedBytes:number,totalBytes:number,chunkBytes:number,resumed:boolean}
  |{kind:'paused',uploadId:string,uploadedBytes:number,totalBytes:number,chunkBytes:number,resumed:boolean}
  |{kind:'completing',uploadId:string,totalBytes:number}
+
+type WalkRouteMode='east_west_roundtrip'|'west_east_roundtrip'|'east_to_west'|'west_to_east'
+type LightboxZoom=1|2|3
+
+interface LightboxDenseItem{
+ kind:'dense'
+ src:string
+ downloadName:string
+ timeSec:number
+ segment:string
+ facing:string
+ approxX:number
+ index:number
+}
+
+interface LightboxPreviewItem{
+ kind:'preview'
+ src:string
+ downloadName:string
+ timeSec:number
+ index:number
+ isDataUrl:boolean
+}
+
+type LightboxState=
+ |{
+  kind:'dense'
+  videoId:string
+  fileName:string
+  site:VideoSite
+  durationSec:number
+  routeMode:string|undefined
+  playable:boolean
+  items:LightboxDenseItem[]
+  pos:number
+ }
+ |{
+  kind:'preview'
+  videoId:string|null
+  fileName:string
+  playable:boolean
+  items:LightboxPreviewItem[]
+  pos:number
+ }
 
 interface VideoUploadProps{
  site:VideoSite
@@ -359,6 +405,28 @@ function formatApproxX(x:number):string{
  return 'x '+(rounded>0?'+'+rounded:String(rounded))+'m'
 }
 
+function isWalkRouteMode(value:string|undefined):value is WalkRouteMode{
+ return value==='east_west_roundtrip'||value==='west_east_roundtrip'||value==='east_to_west'||value==='west_to_east'
+}
+
+function formatFootprintBadge(fp:XuedaoFootprint):string{
+ return fp.legacyAlias?fp.id+' ('+fp.legacyAlias+')':fp.id
+}
+
+function safeFrameDownloadName(fileName:string,prefix:string,index:number,timeSec:number):string{
+ const stem=fileName.replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9._-]+/g,'_').replace(/^_+|_+$/g,'')||'frame'
+ return `${stem}-${prefix}-${index}-${Math.max(0,Math.round(timeSec))}s.jpg`
+}
+
+function nextZoomLevel(z:LightboxZoom):LightboxZoom{
+ return z===1?2:z===2?3:1
+}
+
+function stepZoomLevel(z:LightboxZoom,delta:-1|1):LightboxZoom{
+ if(delta>0)return z===1?2:3
+ return z===3?2:1
+}
+
 export function VideoUpload({site,target='',guest,owner,disabled,year,view,archiveOnly}:VideoUploadProps){
  const isOffline=typeof document!=='undefined'&&!!document.getElementById('revision')
  const [open,setOpen]=useState(!!archiveOnly)
@@ -379,10 +447,22 @@ export function VideoUpload({site,target='',guest,owner,disabled,year,view,archi
  const [denseOpenId,setDenseOpenId]=useState<string|null>(null)
  const [denseSegById,setDenseSegById]=useState<Record<string,string>>({})
  const [moderatingId,setModeratingId]=useState<string|null>(null)
+ const [lightbox,setLightbox]=useState<LightboxState|null>(null)
+ const [zoom,setZoom]=useState<LightboxZoom>(1)
+ const [dragging,setDragging]=useState(false)
+ const [seekNonce,setSeekNonce]=useState(0)
 
  const pauseRef=useRef(false)
  const abortRef=useRef<AbortController|null>(null)
+ const lightboxRef=useRef<HTMLDialogElement|null>(null)
+ const stageRef=useRef<HTMLDivElement|null>(null)
+ const thumbStripRef=useRef<HTMLDivElement|null>(null)
+ const playerRef=useRef<HTMLVideoElement|null>(null)
+ const pendingSeekRef=useRef<{videoId:string,timeSec:number}|null>(null)
+ const outsidePressedRef=useRef(false)
+ const dragRef=useRef<{pointerId:number,startX:number,startY:number,scrollLeft:number,scrollTop:number,moved:boolean,onImg:boolean,panEnabled:boolean}|null>(null)
  const progressId=useId()
+ const lightboxTitleId=useId()
 
  const refreshList=useCallback(async()=>{
   if(isOffline)return
@@ -420,7 +500,286 @@ export function VideoUpload({site,target='',guest,owner,disabled,year,view,archi
   abortRef.current?.abort()
  },[])
 
+ useEffect(()=>{
+  const dialog=lightboxRef.current
+  if(!dialog)return
+  if(lightbox){
+   if(!dialog.open)dialog.showModal()
+  }else if(dialog.open){
+   dialog.close()
+  }
+ },[lightbox])
+
+ useEffect(()=>{
+  const stage=stageRef.current
+  if(!stage||!lightbox)return
+  if(zoom===1){
+   stage.scrollLeft=0
+   stage.scrollTop=0
+   return
+  }
+  const raf=window.requestAnimationFrame(()=>{
+   stage.scrollLeft=Math.max(0,(stage.scrollWidth-stage.clientWidth)/2)
+   stage.scrollTop=Math.max(0,(stage.scrollHeight-stage.clientHeight)/2)
+  })
+  return ()=>window.cancelAnimationFrame(raf)
+ },[zoom,lightbox?.pos,lightbox?.kind,lightbox?.videoId])
+
+ useEffect(()=>{
+  if(!lightbox||lightbox.items.length<=1)return
+  const active=thumbStripRef.current?.querySelector<HTMLButtonElement>('[aria-current="true"]')
+  try{active?.scrollIntoView({block:'nearest',inline:'center'})}catch{}
+ },[lightbox?.pos,lightbox?.kind,lightbox?.videoId])
+
+ useEffect(()=>{
+  const target=pendingSeekRef.current
+  const video=playerRef.current
+  if(!target||!video||playingId!==target.videoId)return
+  try{video.scrollIntoView({behavior:'smooth',block:'nearest'})}catch{}
+  const applySeek=()=>{
+   const next=pendingSeekRef.current
+   if(!next||next.videoId!==target.videoId)return
+   pendingSeekRef.current=null
+   const maxTime=Number.isFinite(video.duration)&&video.duration>0?Math.max(0,video.duration-0.1):next.timeSec
+   try{video.currentTime=Math.min(Math.max(0,next.timeSec),maxTime)}catch{}
+   void video.play().catch(()=>{})
+  }
+  if(video.readyState>=1){
+   applySeek()
+   return
+  }
+  const onError=()=>{
+   if(pendingSeekRef.current?.videoId===target.videoId)pendingSeekRef.current=null
+  }
+  video.addEventListener('loadedmetadata',applySeek,{once:true})
+  video.addEventListener('error',onError,{once:true})
+  return ()=>{
+   video.removeEventListener('loadedmetadata',applySeek)
+   video.removeEventListener('error',onError)
+  }
+ },[playingId,seekNonce])
+
  if(isOffline)return null
+
+ function openDenseLightbox(item:VideoRecord,list:DenseFrameMeta[],pos:number){
+  if(!list.length)return
+  const safePos=Math.max(0,Math.min(list.length-1,pos))
+  dragRef.current=null
+  setDragging(false)
+  setZoom(1)
+  setLightbox({
+   kind:'dense',
+   videoId:item.id,
+   fileName:item.fileName,
+   site:item.site,
+   durationSec:item.durationSec>0?item.durationSec:item.denseSummary?.durationSec||0,
+   routeMode:item.denseSummary?.routeMode,
+   playable:item.state==='open'&&!item.expired,
+   items:list.map(f=>({
+    kind:'dense',
+    src:'/api/video/dense-frame?id='+encodeURIComponent(item.id)+'&index='+f.index,
+    downloadName:safeFrameDownloadName(item.fileName,'dense',f.index,f.timeSec),
+    timeSec:f.timeSec,
+    segment:f.segment,
+    facing:f.facing,
+    approxX:f.approxX,
+    index:f.index
+   })),
+   pos:safePos
+  })
+ }
+
+ function openPreviewLightbox(item:VideoRecord,pos:number){
+  if(!item.frames.length)return
+  const safePos=Math.max(0,Math.min(item.frames.length-1,pos))
+  dragRef.current=null
+  setDragging(false)
+  setZoom(1)
+  setLightbox({
+   kind:'preview',
+   videoId:item.id,
+   fileName:item.fileName,
+   playable:item.state==='open'&&!item.expired,
+   items:item.frames.map(f=>({
+    kind:'preview',
+    src:'/api/video/frame?id='+encodeURIComponent(item.id)+'&index='+f.index,
+    downloadName:safeFrameDownloadName(item.fileName,'frame',f.index,f.timeSec),
+    timeSec:f.timeSec,
+    index:f.index,
+    isDataUrl:false
+   })),
+   pos:safePos
+  })
+ }
+
+ function openLocalPreviewLightbox(fileName:string,list:ExtractedFrame[],pos:number){
+  if(!list.length)return
+  const safePos=Math.max(0,Math.min(list.length-1,pos))
+  dragRef.current=null
+  setDragging(false)
+  setZoom(1)
+  setLightbox({
+   kind:'preview',
+   videoId:null,
+   fileName,
+   playable:false,
+   items:list.map((f,idx)=>({
+    kind:'preview',
+    src:f.dataUrl,
+    downloadName:safeFrameDownloadName(fileName,'preview',idx,f.timeSec),
+    timeSec:f.timeSec,
+    index:idx,
+    isDataUrl:true
+   })),
+   pos:safePos
+  })
+ }
+
+ function closeLightbox(){
+  const dialog=lightboxRef.current
+  if(dialog?.open){
+   dialog.close()
+  }else{
+   dragRef.current=null
+   setDragging(false)
+   setZoom(1)
+   setLightbox(null)
+  }
+ }
+
+ function handleLightboxClose(){
+  if(lightboxRef.current)lightboxRef.current.returnValue=''
+  outsidePressedRef.current=false
+  dragRef.current=null
+  setDragging(false)
+  setZoom(1)
+  setLightbox(null)
+ }
+
+ function goToLightboxFrame(nextPos:number){
+  if(!lightbox)return
+  if(nextPos<0||nextPos>=lightbox.items.length||nextPos===lightbox.pos)return
+  dragRef.current=null
+  setDragging(false)
+  setZoom(1)
+  if(stageRef.current){
+   stageRef.current.scrollLeft=0
+   stageRef.current.scrollTop=0
+  }
+  setLightbox(prev=>prev?{...prev,pos:nextPos}:null)
+ }
+
+ function resetLightboxZoom(){
+  dragRef.current=null
+  setDragging(false)
+  setZoom(1)
+  if(stageRef.current){
+   stageRef.current.scrollLeft=0
+   stageRef.current.scrollTop=0
+  }
+ }
+
+ function jumpToVideoFrame(videoId:string,timeSec:number){
+  pendingSeekRef.current={videoId,timeSec}
+  closeLightbox()
+  setPlayingId(videoId)
+  setSeekNonce(n=>n+1)
+ }
+
+ function isOutsideDialog(e:ReactPointerEvent<HTMLDialogElement>,dialog:HTMLDialogElement):boolean{
+  const r=dialog.getBoundingClientRect()
+  return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom
+ }
+
+ function handleLightboxDialogPointerDown(e:ReactPointerEvent<HTMLDialogElement>){
+  if(typeof HTMLDialogElement==='undefined'||'closedBy' in HTMLDialogElement.prototype)return
+  outsidePressedRef.current=isOutsideDialog(e,e.currentTarget)
+ }
+
+ function handleLightboxDialogPointerUp(e:ReactPointerEvent<HTMLDialogElement>){
+  if(typeof HTMLDialogElement==='undefined'||'closedBy' in HTMLDialogElement.prototype)return
+  const wasOutside=outsidePressedRef.current
+  outsidePressedRef.current=false
+  if(wasOutside&&isOutsideDialog(e,e.currentTarget)&&e.currentTarget.open){
+   e.currentTarget.close()
+  }
+ }
+
+ function handleLightboxKeyDown(e:ReactKeyboardEvent<HTMLDialogElement>){
+  if(!lightbox||e.metaKey||e.ctrlKey||e.altKey)return
+  if(e.key==='ArrowLeft'){
+   e.preventDefault()
+   goToLightboxFrame(lightbox.pos-1)
+  }else if(e.key==='ArrowRight'){
+   e.preventDefault()
+   goToLightboxFrame(lightbox.pos+1)
+  }else if(e.key==='+'||e.key==='='){
+   e.preventDefault()
+   setZoom(z=>stepZoomLevel(z,1))
+  }else if(e.key==='-'||e.key==='_'){
+   e.preventDefault()
+   setZoom(z=>stepZoomLevel(z,-1))
+  }else if(e.key==='0'){
+   e.preventDefault()
+   resetLightboxZoom()
+  }
+ }
+
+ function handleStagePointerDown(e:ReactPointerEvent<HTMLDivElement>){
+  if(e.button!==0)return
+  const onImg=e.target instanceof HTMLImageElement
+  const panEnabled=zoom>1&&e.pointerType!=='touch'
+  if(!onImg&&!panEnabled)return
+  const stage=e.currentTarget
+  dragRef.current={
+   pointerId:e.pointerId,
+   startX:e.clientX,
+   startY:e.clientY,
+   scrollLeft:stage.scrollLeft,
+   scrollTop:stage.scrollTop,
+   moved:false,
+   onImg,
+   panEnabled
+  }
+  if(panEnabled){
+   try{stage.setPointerCapture(e.pointerId)}catch{}
+   e.preventDefault()
+  }
+ }
+
+ function handleStagePointerMove(e:ReactPointerEvent<HTMLDivElement>){
+  const drag=dragRef.current
+  if(!drag||drag.pointerId!==e.pointerId)return
+  const dx=e.clientX-drag.startX
+  const dy=e.clientY-drag.startY
+  if(!drag.moved&&Math.hypot(dx,dy)>=6){
+   drag.moved=true
+  }
+  if(drag.panEnabled&&drag.moved){
+   e.currentTarget.scrollLeft=drag.scrollLeft-dx
+   e.currentTarget.scrollTop=drag.scrollTop-dy
+   setDragging(true)
+  }
+ }
+
+ function handleStagePointerUp(e:ReactPointerEvent<HTMLDivElement>){
+  const drag=dragRef.current
+  if(!drag||drag.pointerId!==e.pointerId)return
+  dragRef.current=null
+  setDragging(false)
+  if(e.currentTarget.hasPointerCapture(e.pointerId)){
+   e.currentTarget.releasePointerCapture(e.pointerId)
+  }
+  if(!drag.moved&&drag.onImg&&e.button===0){
+   setZoom(z=>nextZoomLevel(z))
+  }
+ }
+
+ function handleStagePointerCancel(e:ReactPointerEvent<HTMLDivElement>){
+  if(dragRef.current?.pointerId!==e.pointerId)return
+  dragRef.current=null
+  setDragging(false)
+ }
 
  async function handleSelect(selected:File){
   setError('');setStatus('')
@@ -718,8 +1077,11 @@ export function VideoUpload({site,target='',guest,owner,disabled,year,view,archi
     </small>
     {item.note&&<p className="videoNote">{item.note}</p>}
     {item.frames.length>0&&!item.expired&&<div className="videoStrip" aria-label={tr('抽帧预览')}>
-     {item.frames.map(f=><figure className="videoThumb" key={f.index}>
-      <img src={'/api/video/frame?id='+encodeURIComponent(item.id)+'&index='+f.index} alt={formatDuration(f.timeSec)} loading="lazy"/>
+     {item.frames.map((f,idx)=><figure className="videoThumb" key={f.index}>
+      <button type="button" className="videoThumbTrigger" aria-label={tr('查看大图')+' '+formatDuration(f.timeSec)} onClick={()=>openPreviewLightbox(item,idx)}>
+       <img src={'/api/video/frame?id='+encodeURIComponent(item.id)+'&index='+f.index} alt={formatDuration(f.timeSec)} loading="lazy"/>
+       <span className="videoZoomBadge" aria-hidden="true"><Maximize2 size={11}/></span>
+      </button>
       <figcaption>{formatDuration(f.timeSec)}</figcaption>
      </figure>)}
     </div>}
@@ -729,8 +1091,11 @@ export function VideoUpload({site,target='',guest,owner,disabled,year,view,archi
       {segments.map(seg=><button type="button" key={seg} className="videoSegBtn" aria-pressed={activeSeg===seg} onClick={()=>setDenseSegById(prev=>({...prev,[item.id]:seg}))}>{segmentLabel(seg)}</button>)}
      </div>}
      <div className="videoDenseGrid" aria-label={tr('清晰关键帧列表')}>
-      {shownDense.map(f=><figure className="videoDenseThumb" key={f.index}>
-       <img src={'/api/video/dense-frame?id='+encodeURIComponent(item.id)+'&index='+f.index} alt={formatDuration(f.timeSec)+' '+facingLabel(f.facing)} loading="lazy"/>
+      {shownDense.map((f,idx)=><figure className="videoDenseThumb" key={f.index}>
+       <button type="button" className="videoThumbTrigger" aria-label={tr('查看大图')+' '+formatDuration(f.timeSec)+' '+facingLabel(f.facing)} onClick={()=>openDenseLightbox(item,shownDense,idx)}>
+        <img src={'/api/video/dense-frame?id='+encodeURIComponent(item.id)+'&index='+f.index} alt={formatDuration(f.timeSec)+' '+facingLabel(f.facing)} loading="lazy"/>
+        <span className="videoZoomBadge" aria-hidden="true"><Maximize2 size={13}/></span>
+       </button>
        <figcaption>
         <span>{formatDuration(f.timeSec)}</span>
         <span>{formatApproxX(f.approxX)+' · '+facingLabel(f.facing)}</span>
@@ -738,7 +1103,7 @@ export function VideoUpload({site,target='',guest,owner,disabled,year,view,archi
       </figure>)}
      </div>
     </div>}
-    {playing&&item.state==='open'&&!item.expired&&<video className="videoPlayer" controls playsInline preload="metadata" src={'/api/video/file?id='+encodeURIComponent(item.id)}/>}
+    {playing&&item.state==='open'&&!item.expired&&<video ref={playerRef} className="videoPlayer" controls playsInline preload="metadata" src={'/api/video/file?id='+encodeURIComponent(item.id)}/>}
     <div className="row videoCardActions">
      {item.state==='open'&&!item.expired&&<>
       <button type="button" onClick={()=>setPlayingId(playing?null:item.id)}>{playing?tr('收起播放器'):tr('播放录像')}</button>
@@ -761,15 +1126,116 @@ export function VideoUpload({site,target='',guest,owner,disabled,year,view,archi
   })}</div>}
  </div>
 
+ const activeFrame=lightbox?lightbox.items[lightbox.pos]??null:null
+ const playableVideoId=lightbox&&lightbox.playable&&lightbox.videoId?lightbox.videoId:null
+ const nearbyBuildings:XuedaoFootprint[]=(()=>{
+  if(!lightbox||lightbox.kind!=='dense'||!activeFrame||activeFrame.kind!=='dense')return []
+  if(lightbox.site!=='xuedao'||lightbox.durationSec<=0||!isWalkRouteMode(lightbox.routeMode))return []
+  if(!Number.isFinite(activeFrame.timeSec))return []
+  try{
+   return locateWalkFrame(activeFrame.timeSec,lightbox.durationSec,lightbox.routeMode).primaryFootprints
+  }catch{
+   return []
+  }
+ })()
+
+ const lightboxDialog=typeof document!=='undefined'?createPortal(
+  <dialog
+   ref={lightboxRef}
+   className="videoLightbox"
+   {...({closedby:'any'} as Record<string,unknown>)}
+   aria-labelledby={lightboxTitleId}
+   onClose={handleLightboxClose}
+   onKeyDown={handleLightboxKeyDown}
+   onPointerDown={handleLightboxDialogPointerDown}
+   onPointerUp={handleLightboxDialogPointerUp}
+  >
+   {lightbox&&activeFrame&&<>
+    <div className="videoLightboxHead">
+     <div className="videoLightboxHeading">
+      <div className="videoLightboxTitleRow">
+       <h1 id={lightboxTitleId} className="videoLightboxTitle">{lightbox.fileName}</h1>
+       <span className="videoLightboxCounter">{`${lightbox.pos+1} / ${lightbox.items.length}`}</span>
+      </div>
+      <div className="videoLightboxMeta">
+       <span className="videoLightboxTag">{formatDuration(activeFrame.timeSec)}</span>
+       {activeFrame.kind==='dense'&&<>
+        {activeFrame.segment&&<span className="videoLightboxTag">{segmentLabel(activeFrame.segment)}</span>}
+        <span className="videoLightboxTag">{formatApproxX(activeFrame.approxX)+' · '+facingLabel(activeFrame.facing)}</span>
+        {nearbyBuildings.length>0&&<span className="videoLightboxTag building">{tr('邻近建筑')+'：'+nearbyBuildings.slice(0,2).map(formatFootprintBadge).join(' · ')}</span>}
+       </>}
+      </div>
+     </div>
+     <div className="videoLightboxTools">
+      <button type="button" aria-label={tr('缩小')} title={tr('缩小')} disabled={zoom<=1} onClick={()=>setZoom(z=>stepZoomLevel(z,-1))}><ZoomOut size={15}/></button>
+      <button type="button" className="videoLightboxZoomReset" aria-label={tr('重置缩放')} title={tr('重置缩放')} onClick={resetLightboxZoom}>{zoom}×</button>
+      <button type="button" aria-label={tr('放大')} title={tr('放大')} disabled={zoom>=3} onClick={()=>setZoom(z=>stepZoomLevel(z,1))}><ZoomIn size={15}/></button>
+      <button type="button" className="videoLightboxClose" autoFocus aria-label={tr('关闭')} title={tr('关闭')} onClick={closeLightbox}><X size={16}/></button>
+     </div>
+    </div>
+    <div
+     ref={stageRef}
+     className={'videoLightboxStage'+(dragging?' dragging':'')}
+     data-zoom={String(zoom)}
+     onPointerDown={handleStagePointerDown}
+     onPointerMove={handleStagePointerMove}
+     onPointerUp={handleStagePointerUp}
+     onPointerCancel={handleStagePointerCancel}
+    >
+     <img
+      src={activeFrame.src}
+      alt={lightbox.fileName+' '+formatDuration(activeFrame.timeSec)}
+      draggable={false}
+      style={zoom>1?{width:`${zoom*100}%`}:undefined}
+     />
+    </div>
+    <footer className="videoLightboxFoot">
+     {lightbox.items.length>1&&<div ref={thumbStripRef} className="videoLightboxThumbs" role="region" aria-label={tr('关键帧导航')}>
+      {lightbox.items.map((entry,idx)=><button
+       type="button"
+       key={entry.index+'-'+idx}
+       className="videoLightboxThumbBtn"
+       aria-current={idx===lightbox.pos?'true':undefined}
+       aria-label={`${idx+1} / ${lightbox.items.length} · ${formatDuration(entry.timeSec)}`}
+       onClick={()=>goToLightboxFrame(idx)}
+      >
+       <img src={entry.src} alt="" loading="lazy"/>
+       <span>{formatDuration(entry.timeSec)}</span>
+      </button>)}
+     </div>}
+     <div className="videoLightboxBar">
+      <div className="videoLightboxNav">
+       <button type="button" disabled={lightbox.pos<=0} onClick={()=>goToLightboxFrame(lightbox.pos-1)}><ChevronLeft size={15}/> {tr('上一帧')}</button>
+       <button type="button" disabled={lightbox.pos>=lightbox.items.length-1} onClick={()=>goToLightboxFrame(lightbox.pos+1)}>{tr('下一帧')} <ChevronRight size={15}/></button>
+      </div>
+      <div className="videoLightboxActs">
+       {playableVideoId&&<button type="button" className="videoLightboxJump" onClick={()=>jumpToVideoFrame(playableVideoId,activeFrame.timeSec)}>
+        <Play size={14}/> {tr('跳到此帧播放')}
+       </button>}
+       {!(activeFrame.kind==='preview'&&activeFrame.isDataUrl)&&<a className="videoLightboxLink" href={activeFrame.src} target="_blank" rel="noreferrer">
+        <ExternalLink size={14}/> {tr('新窗口看原图')}
+       </a>}
+       <a className="videoLightboxLink" href={activeFrame.src} download={activeFrame.downloadName}>
+        <Download size={14}/> {tr('下载此帧')}
+       </a>
+      </div>
+     </div>
+     <p className="videoLightboxHint">{tr('点击图片切换缩放，放大后可拖拽查看细节')}</p>
+    </footer>
+   </>}
+  </dialog>,
+  document.body
+ ):null
+
  if(archiveOnly){
-  return <section className="videoBox videoArchiveOnly">
+  return <><section className="videoBox videoArchiveOnly">
    {status&&<p role="status">{status}</p>}
    {error&&<p role="alert">{error}</p>}
    {archiveSection}
-  </section>
+  </section>{lightboxDialog}</>
  }
 
- return <section className="videoBox">
+ return <><section className="videoBox">
   <button type="button" className="videoToggle" aria-expanded={open} onClick={()=>{
    const next=!open
    setOpen(next)
@@ -799,7 +1265,10 @@ export function VideoUpload({site,target='',guest,owner,disabled,year,view,archi
     </small>
     {frames.length>0&&<div className="videoStrip" aria-label={tr('抽帧预览')}>
      {frames.map((f,i)=><figure className="videoThumb" key={i}>
-      <img src={f.dataUrl} alt={formatDuration(f.timeSec)}/>
+      <button type="button" className="videoThumbTrigger" aria-label={tr('查看大图')+' '+formatDuration(f.timeSec)} onClick={()=>openLocalPreviewLightbox(file.name,frames,i)}>
+       <img src={f.dataUrl} alt={formatDuration(f.timeSec)}/>
+       <span className="videoZoomBadge" aria-hidden="true"><Maximize2 size={11}/></span>
+      </button>
       <figcaption>{formatDuration(f.timeSec)}</figcaption>
      </figure>)}
     </div>}
@@ -846,5 +1315,5 @@ export function VideoUpload({site,target='',guest,owner,disabled,year,view,archi
    {error&&<p role="alert">{error}</p>}
    {archiveSection}
   </div>}
- </section>
+ </section>{lightboxDialog}</>
 }

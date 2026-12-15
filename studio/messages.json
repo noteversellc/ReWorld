@@ -635,5 +635,17 @@
   "西口": {"en-US": "West end", "zh-TW": "西口", "ja-JP": "西口", "ko-KR": "서측 입구", "es-ES": "Acceso oeste"},
   "东口": {"en-US": "East end", "zh-TW": "東口", "ja-JP": "東口", "ko-KR": "동측 입구", "es-ES": "Acceso este"},
   "沿街": {"en-US": "Street", "zh-TW": "沿街", "ja-JP": "通り沿い", "ko-KR": "도로변", "es-ES": "Calle"},
-  "清晰关键帧列表": {"en-US": "Sharp keyframe gallery", "zh-TW": "清晰關鍵幀列表", "ja-JP": "鮮明キーフレーム一覧", "ko-KR": "선명 키프레임 목록", "es-ES": "Galería de fotogramas nítidos"}
+  "清晰关键帧列表": {"en-US": "Sharp keyframe gallery", "zh-TW": "清晰關鍵幀列表", "ja-JP": "鮮明キーフレーム一覧", "ko-KR": "선명 키프레임 목록", "es-ES": "Galería de fotogramas nítidos"},
+  "放大": {"en-US": "Zoom in", "zh-TW": "放大", "ja-JP": "拡大", "ko-KR": "확대", "es-ES": "Acercar"},
+  "缩小": {"en-US": "Zoom out", "zh-TW": "縮小", "ja-JP": "縮小", "ko-KR": "축소", "es-ES": "Alejar"},
+  "重置缩放": {"en-US": "Reset zoom", "zh-TW": "重設縮放", "ja-JP": "倍率をリセット", "ko-KR": "배율 초기화", "es-ES": "Restablecer zoom"},
+  "上一帧": {"en-US": "Previous frame", "zh-TW": "上一幀", "ja-JP": "前のフレーム", "ko-KR": "이전 프레임", "es-ES": "Fotograma anterior"},
+  "下一帧": {"en-US": "Next frame", "zh-TW": "下一幀", "ja-JP": "次のフレーム", "ko-KR": "다음 프레임", "es-ES": "Fotograma siguiente"},
+  "跳到此帧播放": {"en-US": "Play from this frame", "zh-TW": "跳到此幀播放", "ja-JP": "この位置から再生", "ko-KR": "이 프레임부터 재생", "es-ES": "Reproducir desde aquí"},
+  "新窗口看原图": {"en-US": "Open full image", "zh-TW": "新視窗看原圖", "ja-JP": "元画像を別タブで開く", "ko-KR": "새 창에서 원본 보기", "es-ES": "Abrir imagen original"},
+  "下载此帧": {"en-US": "Download frame", "zh-TW": "下載此幀", "ja-JP": "この画像を保存", "ko-KR": "이 프레임 다운로드", "es-ES": "Descargar fotograma"},
+  "邻近建筑": {"en-US": "Nearby building", "zh-TW": "鄰近建築", "ja-JP": "近隣の建物", "ko-KR": "인근 건물", "es-ES": "Edificio cercano"},
+  "查看大图": {"en-US": "View full size", "zh-TW": "檢視大圖", "ja-JP": "拡大して表示", "ko-KR": "크게 보기", "es-ES": "Ver en grande"},
+  "点击图片切换缩放，放大后可拖拽查看细节": {"en-US": "Click image to cycle zoom; drag to pan when zoomed", "zh-TW": "點擊圖片切換縮放，放大後可拖曳檢視細節", "ja-JP": "画像クリックで倍率切替、拡大時はドラッグで移動", "ko-KR": "이미지를 클릭해 배율 전환, 확대 시 드래그로 이동", "es-ES": "Haz clic para cambiar zoom; arrastra al ampliar"},
+  "关键帧导航": {"en-US": "Keyframe navigation", "zh-TW": "關鍵幀導覽", "ja-JP": "キーフレーム切替", "ko-KR": "키프레임 탐색", "es-ES": "Navegación de fotogramas"}
 }
