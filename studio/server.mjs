@@ -172,6 +172,14 @@ export function serve(dir='output/reworld/data',withSample=false,dispatch=remote
     if(path==='/sample.glb')return send('model/gltf-binary',readFileSync('studio/xuhui.glb'))
     if(/^\/(lakeside\.glb\.gz|districts\.glb\.gz|trees\.json|highland\.glb\.gz|pavers(-normal)?\.jpg)$/.test(path))
      return send(path.endsWith('.jpg')?'image/jpeg':'application/octet-stream',readFileSync('public'+path))
+    if(/^\/assets\/[a-f0-9]{64}$/.test(path)){
+     const target=path.slice(8)
+     const manifest=existsSync('model/assets.json')?JSON.parse(readFileSync('model/assets.json','utf8')):{}
+     const entry=Object.entries(manifest).find(([,meta])=>meta?.sha256===target)
+     const file=entry&&/^(public|studio)\/[a-zA-Z0-9._-]+$/.test(entry[0])?resolve(entry[0]):null
+     check(file&&existsSync(file),'找不到资源',404)
+     return send('application/octet-stream',readFileSync(file))
+    }
     if(/^\/models\/[a-f0-9]{64}\.glb$/.test(path))return send('model/gltf-binary',readFileSync(resolve(dir,path.slice(8))))
     if(/^\/api\/photo\/\d+$/.test(path)){
      const p=db?.proposals.find(p=>p.id===Number(path.split('/').pop()))

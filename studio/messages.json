@@ -647,5 +647,12 @@
   "邻近建筑": {"en-US": "Nearby building", "zh-TW": "鄰近建築", "ja-JP": "近隣の建物", "ko-KR": "인근 건물", "es-ES": "Edificio cercano"},
   "查看大图": {"en-US": "View full size", "zh-TW": "檢視大圖", "ja-JP": "拡大して表示", "ko-KR": "크게 보기", "es-ES": "Ver en grande"},
   "点击图片切换缩放，放大后可拖拽查看细节": {"en-US": "Click image to cycle zoom; drag to pan when zoomed", "zh-TW": "點擊圖片切換縮放，放大後可拖曳檢視細節", "ja-JP": "画像クリックで倍率切替、拡大時はドラッグで移動", "ko-KR": "이미지를 클릭해 배율 전환, 확대 시 드래그로 이동", "es-ES": "Haz clic para cambiar zoom; arrastra al ampliar"},
-  "关键帧导航": {"en-US": "Keyframe navigation", "zh-TW": "關鍵幀導覽", "ja-JP": "キーフレーム切替", "ko-KR": "키프레임 탐색", "es-ES": "Navegación de fotogramas"}
+  "关键帧导航": {"en-US": "Keyframe navigation", "zh-TW": "關鍵幀導覽", "ja-JP": "キーフレーム切替", "ko-KR": "키프레임 탐색", "es-ES": "Navegación de fotogramas"},
+  "6.3 Astra 录像复原": {"en-US": "6.3 Astra video rebuild", "zh-TW": "6.3 Astra 錄影復原", "ja-JP": "6.3 Astra 動画復元", "ko-KR": "6.3 Astra 영상 복원", "es-ES": "Reconstrucción 6.3 Astra"},
+  "6.3 Astra 录像复原验证版（待实景验收）": {"en-US": "6.3 Astra video rebuild preview (pending on-site check)", "zh-TW": "6.3 Astra 錄影復原驗證版（待實景驗收）", "ja-JP": "6.3 Astra 動画復元検証版（現地確認待ち）", "ko-KR": "6.3 Astra 영상 복원 검증판(현장 검수 대기)", "es-ES": "Versión de prueba 6.3 Astra (pendiente de verificación)"},
+  "东口街景": {"en-US": "East entrance", "zh-TW": "東口街景", "ja-JP": "東口ストリート", "ko-KR": "동측 거리", "es-ES": "Acceso este"},
+  "中段街景": {"en-US": "Mid-street", "zh-TW": "中段街景", "ja-JP": "中ほどストリート", "ko-KR": "중간 거리", "es-ES": "Tramo central"},
+  "西口回望": {"en-US": "West look-back", "zh-TW": "西口回望", "ja-JP": "西口から振り返り", "ko-KR": "서측 되돌아보기", "es-ES": "Vista desde el oeste"},
+  "基于 8 分钟实拍录像（47 帧）与底图轮廓由 GPT-6.3 Astra 重建。点击底部“进入漫游”可沿街步行，并对照下方清晰关键帧。": {"en-US": "Rebuilt by GPT-6.3 Astra from an 8-minute street video (47 frames) and base footprints. Click \"Walk around\" below to stroll the street and compare with the sharp keyframes.", "zh-TW": "基於 8 分鐘實拍錄影（47 幀）與底圖輪廓由 GPT-6.3 Astra 重建。點擊底部「進入漫遊」可沿街步行，並對照下方清晰關鍵幀。", "ja-JP": "8分間の現地動画（47フレーム）とベース輪郭をもとに GPT-6.3 Astra が再構成しました。下部の「散策する」から通りを歩き、下の鮮明キーフレームと見比べられます。", "ko-KR": "8분 실사 영상(47프레임)과 기본 윤곽을 바탕으로 GPT-6.3 Astra가 재구성했습니다. 하단의 ‘둘러보기’를 눌러 거리를 걸으며 아래 선명 키프레임과 비교할 수 있습니다.", "es-ES": "Reconstruido por GPT-6.3 Astra a partir de un vídeo real de 8 minutos (47 fotogramas) y la huella base. Pulsa «Pasear» abajo para recorrer la calle y comparar con los fotogramas nítidos."},
+  "切回初始底图纠错": {"en-US": "Back to base map edits", "zh-TW": "切回初始底圖糾錯", "ja-JP": "初期ベース地図の修正に戻る", "ko-KR": "초기 기본 지도 수정으로 돌아가기", "es-ES": "Volver a corrección del mapa base"}
 }

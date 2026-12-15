@@ -1,5 +1,6 @@
 import {orbitView} from './orbitView'
 import {walker} from './walk'
+import type {Explore} from './explore'
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {GLTFExporter} from 'three/examples/jsm/exporters/GLTFExporter.js'
@@ -13,6 +14,14 @@ const angle=Math.atan2(13.87,-21.063)
 const local=(x:number,y:number,z:number)=>new T.Vector3(x,y,z).applyAxisAngle(new T.Vector3(0,1,0),angle).add(anchor)
 export const overview=4
 const shots=[[0,2.05,10],[7,3,10],[0,23,24],[-4,16,-32]]
+const astraShots:Record<number,{pos:[number,number,number],target:[number,number,number]}>={
+ 0:{pos:[104,2.15,68.1],target:[45,2.35,29.5]},
+ 1:{pos:[-8,2.15,-5.2],target:[-58,2.35,-38.0]},
+ 3:{pos:[-112,2.15,-73.4],target:[-48,2.35,-31.4]}
+}
+const overhangName=/^(canopy|foliage|crown|leaf|leaves|awning|lamp|sign|branch)/i
+const solidName=/^(wall|building|trunk|pier|pillar|plinth|curb_post|bollard)/i
+type EditParts={roof:T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>,face:T.Mesh,glass:T.Mesh,body:T.Mesh,sides:T.Mesh,baseColor:T.Color}
 function dispose(group:T.Object3D){
  group.traverse(o=>{
   if(o instanceof T.Mesh){
@@ -77,18 +86,34 @@ function entrance(n:number){
  }
  return group
 }
-export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:boolean)=>void){
- const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('')
- if(sha!==source)throw Error('target')
+export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:boolean)=>void,options?:{astra?:boolean}){
+ const astraMode=Boolean(options?.astra)
+ if(!astraMode){
+  const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('')
+  if(sha!==source)throw Error('target')
+ }
  const root=(await new GLTFLoader().parseAsync(bytes,'')).scene
- const roof=separate(root,'roof',540,36)
- const face=separate(root,'stone',174,6)
- const glass=separate(root,'glass',312,6)
- const body=separate(root,'stone',144,30)
- const sides=separate(root,'glass',312,18)
- roof.name=targets.roof
- const baseColor=roof.material.color.clone()
+ let edit:EditParts|undefined
+ if(!astraMode){
+  const roof=separate(root,'roof',540,36)
+  const face=separate(root,'stone',174,6)
+  const glass=separate(root,'glass',312,6)
+  const body=separate(root,'stone',144,30)
+  const sides=separate(root,'glass',312,18)
+  roof.name=targets.roof
+  edit={roof,face,glass,body,sides,baseColor:roof.material.color.clone()}
+ }else{
+  root.traverse(o=>{
+   if(!(o instanceof T.Mesh))return
+   const names=[o.name,o.parent?.name||''].filter(Boolean)
+   if(names.some(n=>overhangName.test(n)))o.userData.wall=false
+   else if(names.some(n=>solidName.test(n))||['stone','facade','roof'].includes(o.name)||o.userData?.wall===true)o.userData.wall=true
+   o.castShadow=o.receiveShadow=true
+  })
+ }
  let doors:T.Group|undefined
+ let finished=false
+ let currentShot=overview
  const scene=new T.Scene()
  const camera=new T.PerspectiveCamera(45,1,.06,4000)
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
@@ -97,6 +122,7 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:
  scene.background=new T.Color(0xc7dce4)
  const fog=new T.FogExp2(0xd6e2e5,.007)
  scene.fog=fog
+ const sunOffset=local(-23,38,21).sub(anchor)
  const sun=new T.DirectionalLight(0xffecd0,2.35)
  sun.position.copy(local(-23,38,21));sun.target.position.copy(anchor)
  sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:.1,far:110})
@@ -107,50 +133,68 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:
  const bounds=new T.Box3().setFromObject(root)
  const center=bounds.getCenter(new T.Vector3())
 
- let wideLight=false
+ let wideLight=false,lightInit=!astraMode
  const draw=()=>{
   const distance=controls.enabled?camera.position.distanceTo(controls.target):0
   const near=distance>110?1:.06
   if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix()}
   fog.density=.007/Math.max(1,distance/42)
   const wide=distance>90
-  if(wide!==wideLight){
-   wideLight=wide
-   const radius=wide?225:25
-   sun.shadow.bias=wide?-.00055:0
-   sun.shadow.normalBias=wide?.15:.018
-   const focus=wide?center:anchor
+  const focus=wide?center:astraMode?controls.target:anchor
+  if(wide!==wideLight||!lightInit){
+   wideLight=wide;lightInit=true
+   const radius=wide?225:astraMode?140:25
+   sun.shadow.bias=wide?-.00055:astraMode?-.00035:0
+   sun.shadow.normalBias=wide?.15:astraMode?.06:.018
    sun.target.position.copy(focus)
-   sun.position.copy(local(-23,38,21)).sub(anchor).multiplyScalar(wide?6:1).add(focus)
-   Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:wide?580:110})
+   sun.position.copy(sunOffset).multiplyScalar(wide?6:astraMode?3:1).add(focus)
+   Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:wide?580:astraMode?320:110})
    sun.shadow.camera.updateProjectionMatrix()
+  }else if(astraMode){
+   sun.target.position.copy(focus)
+   sun.position.copy(sunOffset).multiplyScalar(wide?6:3).add(focus)
   }
   renderer.render(scene,camera)
  }
  const view=orbitView(canvas,camera,controls,root,bounds,draw)
  function go(i:number){
+  currentShot=i
   if(i===overview){view.overview();return}
   view.manual()
+  if(astraMode){
+   const preset=astraShots[i]??astraShots[0]
+   camera.position.set(...preset.pos)
+   controls.target.set(...preset.target)
+   controls.update();draw()
+   return
+  }
   const [x,y,z]=shots[i]
   camera.position.copy(local(x,y,z))
   controls.target.copy(local(0,2.18,i===2?-7:i===3?-14:0))
   controls.update();draw()
  }
  function update(s:Shape){
+  if(!edit){
+   if(!finished){finish(root);finished=true}
+   root.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true})
+   draw()
+   return
+  }
   if(doors){root.remove(doors);dispose(doors);doors=undefined}
-  face.visible=glass.visible=!s.door
+  edit.face.visible=edit.glass.visible=!s.door
   if(s.door){doors=entrance(s.door);root.add(doors)}
-  roof.material.color.copy(baseColor)
-  if(s.roof)roof.material.color.setHex(s.roof===1?0x9d503b:0x424d56)
+  edit.roof.material.color.copy(edit.baseColor)
+  if(s.roof)edit.roof.material.color.setHex(s.roof===1?0x9d503b:0x424d56)
   root.userData={source,building,shape:s,status:'unverified',anchor:anchor.toArray(),attribution:'OpenFreeMap © OpenMapTiles © OpenStreetMap contributors · ODbL https://www.openstreetmap.org/copyright'}
   finish(root)
   root.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true})
   draw()
  }
  function partAt(x:number,y:number){
+  if(!edit)return undefined
   const hit=view.hitAt(x,y)?.object
-  if(hit===roof)return 'roof'
-  if(hit&&(hit===face||hit===glass||hit===body||hit===sides||hit.parent===doors))return 'door'
+  if(hit===edit.roof)return 'roof'
+  if(hit&&(hit===edit.face||hit===edit.glass||hit===edit.body||hit===edit.sides||hit.parent===doors))return 'door'
  }
  const observer=new ResizeObserver(()=>{
   const w=canvas.clientWidth,h=canvas.clientHeight
@@ -160,11 +204,20 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:
  observer.observe(canvas);controls.addEventListener('change',draw)
  camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
  camera.updateProjectionMatrix();go(overview)
- roof.userData.wall=true
- const movement=walker(canvas,camera,controls,root,draw,active=>{view.manual();walk(active)})
+ if(edit)edit.roof.userData.wall=true
+ const astraGrid:Explore|undefined=astraMode?{
+  visit:()=>{},
+  canWalk:(x,z)=>Math.abs(x)<=148&&Math.abs(z)<=148,
+  track:()=>{},
+  focus:():[number,number]=>currentShot===overview
+   ?[96,62.9]
+   :[Math.max(-120,Math.min(120,controls.target.x)),Math.max(-82,Math.min(82,controls.target.z))],
+  dispose:()=>{}
+ }:undefined
+ const movement=walker(canvas,camera,controls,root,draw,active=>{view.manual();walk(active)},astraGrid)
  return {go,partAt,zoomAt:view.zoomAt,update,movement,async exportModel(){
   const b=await new GLTFExporter().parseAsync(root,{binary:true})
-  download(b as ArrayBuffer,'Xuedao-A01.glb')
+  download(b as ArrayBuffer,astraMode?'Xuedao-Astra.glb':'Xuedao-A01.glb')
  },dispose(){
   movement.dispose();observer.disconnect();controls.dispose();dispose(root);renderer.dispose()
   view.dispose()
