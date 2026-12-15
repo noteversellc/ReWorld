@@ -54,6 +54,11 @@ def drum(x,y,z,r,s,h,c,n=12):
     if z<1.5 and r>2:clear(x,y,r*2,r*2)
     mesh([(x+a*cos(i*tau/n),y+a*sin(i*tau/n),b) for a,b in [(r,z),(s,z+h)] for i in range(n)],
          [tuple(range(n-1,-1,-1)),tuple(range(n,n*2))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)],c)
+def solid(bottom,top,c):
+    """Join two matching rings, wound counterclockwise as seen from the top."""
+    n=len(bottom)
+    mesh(bottom+top,[tuple(reversed(range(n))),tuple(range(n,2*n))]+
+         [(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],c)
 stone='e5d2b0'; brick='a54d36'; dark='384749'; gold='e7a852'
 exec(compile(open('model/lakeshore.py').read(),'model/lakeshore.py','exec'))
 def block(x,y,z,w,d,n,c=brick,fine=True):
@@ -121,20 +126,34 @@ for u,v in [(157,741),(468,768)]:
     flush('Track'+str(u))
 # Pavilion and timber pier
 x,y=53,-22
-for i in range(65):box(x+6+i*.5,y,.81,.48,4,.58,pick(['916039','9b6338','a6764d']))
+# Bearers span from the octagonal apron to a masonry landing on the east path.
+for i in range(65):
+    colour=pick(['916039','9b6338','a6764d'])
+    if 5<=i<62:box(x+6+i*.5,y,1.2,.487,4,.218,colour)
+for side in [-1,1]:
+    lip=[(x+8.23,y),(x+8.25,y),(x+8.25,y+side*2),(x+8.23-2*tan(pi/8),y+side*2)]
+    if side<0:lip.reverse()
+    solid([(*p,1.2) for p in lip],[(*p,1.418) for p in lip],'92613f')
+for side in [-1,1]:
+    box(x+22.25,y+side*1.65,.87,29,.38,.34,'603924')
+    for u in [9,12,15,18,24,30,36]:
+        drum(x+u,y+side*1.65,-.18,.21,.18,1.08,'65442e')
+box(x+37.42,y,.44,1.32,4.24,.982,'a69c8f')
+for i in range(5):
+    box(x+38.32+i*.48,y,.44,.48,4.24,.82-.16*i,'b6ab9a')
 for i in range(16):
     for s in [-1,1]:box(x+7+i*2,y+s*1.8,1,.21,.21,1.6,'86432b')
 for s in [-1,1]:
     for h in [1.67,2.44]:box(x+22,y+s*1.8,h,30,.14,.13,brick)
-    for k in range(60):box(x+7+k*.5,y+s*1.8,1.66,.06,.06,.77,'713b25')
-drum(x,y,0,7.7,7.7,1.4,'9e9487',8)
+    for k in range(60):box(x+7+k*.5,y+s*1.8,1.66,.06,.06,.8,'713b25')
+
 for i in range(8):
     t=i*pi/4
-    drum(x+5*cos(t),y+5*sin(t),1.4,.32,.32,5,'912d1c')
+    drum(x+5*cos(t),y+5*sin(t),1.4,.32,.32,4.46,'912d1c')
 exec(compile(open('model/eaves.py').read(),'model/eaves.py','exec'))
 for i in range(8):
     t=i*pi/4
-    for h,r in [(1.4,.56),(1.64,.4),(5.45,.48),(5.72,.66)]:
+    for h,r in [(1.4,.56),(1.63,.4),(5.45,.48),(5.68,.66)]:
         drum(x+5*cos(t),y+5*sin(t),h,r,r,.23,stone if h<2 else gold,8)
     if i not in (0,7):
         a=t+pi/8
@@ -147,7 +166,8 @@ for i in range(96):
     a,b=shore(i*tau/96)
     x,y=a*1.12,b*1.14
     if -85<x<-42 and y>28:continue
-    if abs(x)<18 and y>0:continue
+    if (abs(x)<18 and y>0) or (x>45 and abs(y+22)<3):continue
+    drum(x,y,.45,.225,.185,.27,'777269')
     drum(x,y,.5,.13,.08,3,'464132')
     drum(x,y,3.5,.29,.29,.66,'ffe1a2')
     drum(x,y,4.16,.46,.08,.32,dark)
@@ -160,7 +180,10 @@ for i in range(33):
     p,q=shore(a+.01)
     t=atan2(q-v,p-u)
     for j in range(5):box(x-j*.12*sin(t),y+j*.12*cos(t),1,2.6,.105,.07,'9d643e',t)
-    for j in [-1,1]:box(x+j*cos(t),y+j*sin(t),.57,.13,.88,.47,dark,t)
+    for j in [-1,1]:
+        a,b=x+j*cos(t),y+j*sin(t)
+        box(a-.19*sin(t),b+.19*cos(t),.45,.13,.88,.59,dark,t)
+        box(a-.56*sin(t),b+.56*cos(t),.97,.085,.09,.53,dark,t)
     for j in range(3):box(x-.56*sin(t),y+.56*cos(t),1.12+j*.14,2.6,.1,.12,'a06945',t)
 flush('Lights')
 with open('public/trees.json','w') as out:
@@ -174,7 +197,7 @@ for h in [-6,6]:
     for a,w in [(-3.9,10.2),(6.4,5.2)]:
         if h==6:box(a,h,0,w,.2,5,stone)
         else:
-            for k in [.8,3.9]:box(a,h,k,w,.18,.12,dark)
+            for k in [.74,3.9]:box(a,h,k,w,.18,.12,dark)
             box(a,h,0,w,.23,.75,wood)
     for a in [1.2,3.8]:box(a,h,0,.13,.22,5,dark)
     box(2.5,h,3.3,2.6,.2,1.7,stone)
@@ -182,7 +205,7 @@ for h in [-6,6]:
 for s in [-1,1]:
     box(9*s,0,0,.2,12,5,stone)
     for j in range(5):
-        b=j*2.15-4
+        b=j*2.15-4.3
         box(8.55*s,b,0,.7,2.1,3.6,wood)
         for k in range(6):
             box(8.1*s,b,.58*k,.32,2.1,.07,'643a24')

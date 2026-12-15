@@ -1,11 +1,11 @@
 {
   "public/lakeside.glb.gz": {
-    "size": 464962,
-    "sha256": "39608ae36ae85e3e3db57e1358996f4d07d558b6f865673e9793064dd6fc8365"
+    "size": 580427,
+    "sha256": "193cb9efdab29a0c7553db66d7da1c8caa98193bf803ec6541510c1e5f057b87"
   },
   "public/districts.glb.gz": {
-    "size": 3945536,
-    "sha256": "6d357c18682ff4b8c2e25183a9d59f0914c4daab0d14315d380024698a19b30e"
+    "size": 4253080,
+    "sha256": "edec327ca37a96e66f1a7e0a3bb542c2e7878d9cb166340be22b92424e2319d6"
   },
   "public/highland.glb.gz": {
     "size": 4746393,
