@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch private ReWorld review queue
+
+[Path]
+PathExistsGlob=/opt/reworld/inbox/*.json
+Unit=reworld.service
+
+[Install]
+WantedBy=multi-user.target

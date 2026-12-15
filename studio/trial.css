@@ -1,0 +1,53 @@
+.xd{height:100dvh;display:grid;grid-template-rows:58px minmax(0,1fr);background:#e6eee9}
+.xdBar,.xdBadge,.xdOptions,.xdShots,.xdConsent,.xdBar a{display:flex;align-items:center;gap:8px}
+.xdBar{background:#102e2c;color:#fff;padding:0 18px;gap:15px}
+.xdBar b{font-size:21px;letter-spacing:-1px}.xdBar b span{color:#8ff1c6}
+.xdBar strong{font-size:14px;font-weight:500}.xdBar .rwLanguage{margin-left:auto}
+.xdBar a,.xdBar button{background:#ffffff12;color:#fff;font-size:12px}
+.xdLayout{display:grid;min-height:0;grid-template-columns:minmax(0,1fr) 360px}
+.xdView{position:relative;min-height:0;overflow:hidden}
+.xdBadge,.xdShots,.xdCompare,.xdCredit{position:absolute;background:#102e2cec;color:white;border-radius:14px;box-shadow:0 4px 18px #102e2c18}
+.xdBadge{left:16px;top:16px;font-size:12px;padding:9px 12px;pointer-events:none}
+.xdShots{bottom:32px;left:50%;transform:translateX(-50%);padding:4px;gap:0;white-space:nowrap}
+.xdCompare{right:16px;top:16px}
+.xdShots button,.xdCompare button{background:transparent;color:white}
+.xdCredit{bottom:0;left:0;padding:2px 9px;min-height:0;border-radius:0 8px 0 0;font-size:10px;font-weight:400}
+.xdPanel{background:#fff;overflow:auto;padding:22px;overflow-wrap:anywhere}
+.xdPanel h2{margin:5px 0}.xdPanel h3{font-size:15px;margin:14px 0 0}
+.xdPanel p,.xdLogin p{font-size:13px;color:#486860;line-height:1.7}
+.xdPanel hr{border:0;border-top:1px solid var(--line);margin-top:19px}
+.xdPanel fieldset{margin:0;padding:0;min-width:0;border:none}
+.xdOptions{margin:10px 0;gap:4px;flex-wrap:wrap}
+.xdOptions button,.xdPanel .row button{flex:1;padding:7px 5px;font-size:13px}
+.xdOptions button[aria-pressed=true],.xdPanel .item[aria-pressed=true]{background:#116653;color:white}
+.xdPanel .item[aria-pressed=true] small{color:#dcfff0}
+.xdShots button[aria-pressed=true],.xdCompare button[aria-pressed=true]{background:#a5f3d3;color:#103e34}
+.xdPanel img{max-width:100%;max-height:260px;margin:12px auto;display:block;border-radius:10px}
+.xdPanel .file{margin-top:0}.xdPanel .row input{min-width:0}.xdPanel .row select{max-width:55%}
+.xdConsent{font-size:13px}.xdConsent input{width:18px;min-height:18px;margin:2px;accent-color:#136854}
+.xdPanel .xdNote{background:#fff2d9;color:#744519;padding:10px;border-radius:9px}
+.xdLogin{margin:auto;width:min(90vw,380px);background:#fff;padding:28px;border-radius:20px;box-shadow:0 15px 60px #15362a12}
+.xdLogin h2{margin:10px 0}
+@media(max-width:800px){
+ .xdLayout{grid-template-columns:100%;grid-template-rows:40% minmax(0,1fr)}
+ .xdPanel{padding:14px 18px 36px}.xdBar{padding:0 10px;gap:6px}.xdBar b{display:none}
+ .xdBadge{left:6px;top:6px;font-size:10px;padding:7px}.xdCompare{right:6px;top:6px}
+ .xdShots{bottom:24px;max-width:96%;overflow:auto}.xdShots button,.xdCompare button{font-size:12px;min-height:32px;padding:6px 10px}
+ .xdPanel nav{margin:8px 0}.xdPanel input{font-size:16px}.xdBar strong{font-size:13px}
+}
+.xdBar a.xdCampus{background:#a5f3d3;color:#123831}
+.xdShots button{touch-action:none}
+.xd .shade{z-index:12}
+@media(max-width:660px){
+ .xdBar strong{display:none}
+ .xdBar{justify-content:space-between}
+ .xdBar .rwLanguage{margin-left:0}
+ .xdBar button,.xdBar a{padding:6px}
+}
+
+.xdLayout.xdExpanded{grid-template-columns:100%;grid-template-rows:minmax(0,1fr)}
+.xdToggle{position:absolute;right:16px;top:64px;background:#102e2cec;color:white;border:1px solid #ffffff35;border-radius:12px}
+.xdToggle:hover,.xdToggle:focus-visible{background:#145a50;color:white}
+@media(max-width:800px){
+ .xdToggle{right:6px;top:46px;font-size:12px;min-height:36px;padding:6px 10px}
+}

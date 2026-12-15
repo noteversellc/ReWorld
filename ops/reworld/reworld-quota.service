@@ -1,0 +1,12 @@
+[Unit]
+Description=ReWorld weekly account pacing and deferred queue
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/reworld
+UMask=0077
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=full
+ExecStart=/usr/bin/python3 -B /opt/reworld/resume.py
+TimeoutStartSec=75

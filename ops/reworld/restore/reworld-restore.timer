@@ -1,0 +1,10 @@
+[Unit]
+Description=Resume the ReWorld Xuedao Street pilot when due
+
+[Timer]
+OnBootSec=8min
+OnUnitInactiveSec=30min
+Unit=reworld-restore.service
+
+[Install]
+WantedBy=timers.target

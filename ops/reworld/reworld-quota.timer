@@ -1,0 +1,10 @@
+[Unit]
+Description=Recheck ReWorld cumulative budget
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=30min
+Unit=reworld-quota.service
+
+[Install]
+WantedBy=timers.target
