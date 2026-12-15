@@ -6,6 +6,7 @@ Requires=docker.service
 [Service]
 Type=oneshot
 WorkingDirectory=/opt/reworld
+Environment=PYTHONIOENCODING=utf-8
 UMask=0077
 ExecStart=/usr/bin/python3 -B /opt/reworld/video_worker.py
 TimeoutStartSec=0
