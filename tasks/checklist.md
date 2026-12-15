@@ -888,3 +888,10 @@ Chrome 390×844 触屏模拟，正式站 index-Cm_Eda5w 只有五个按钮；预
 
 - VST-127 已部署并在 390×844 和 1366×768 两种公网视口通过验收。[手机](../output/v126/public-390.png) [桌面](../output/v126/public-1366.png)。够用，按模型范围计算全景视角，保留提案直达和导出。易用，普通入口先显示街区，点临街入口或屋顶再编辑 A01。乐用，手机画布增大并避开底部工具栏。仍为估算模型，未认定照片级。
 - VST-126 已验证原始 bundle、独立私有 Drive 资产包回读、校园原件逐字节还原及 9 项公网摘要。运行资源走单独的 /assets/<sha256>，线上服务备份 before-assets.UQk28r。两次旧提交已在隔离仓库清理。导出纯源码，在全新目录 npm ci、build、assets:check、studio:build、offline、check_assets 全通过。check_xuedao 隔离交互、check_public_sjtu 公网验收通过。线上学道街和最终源码重建页面摘要相同。保留任务截图，排除模型、贴图、生成树表及私有资料。旧历史离线备份在 output/v126/pre-cleanup.bundle。
+- VST-126 GitHub 重写已完成。重新下载裸仓库核对 main 2022d4e，git fsck 通过，历史对象包 2.81 MiB。
+
+## VST-128 · 设计方案整理
+> 你把ReWorld的设计方案整理一下
+
+- 对照现行实现和各专题草案，整理统一设计基线与验收计划。
+- VST-128 整理完成。[产品与技术设计方案](../docs/ReWorld-design.md) 及 README 导航，另有 [PDF](../output/pdf/ReWorld-design.pdf) 和 [离线阅读版](../output/pdf/ReWorld-design.html)。已按项目代码、历史记录和专题文件核对范围，标明访客统计缺口，8 页渲染和中文标题、相对链接、git diff --check 通过。此次仅整理文档，未部署或推送。
