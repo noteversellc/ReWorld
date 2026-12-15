@@ -247,6 +247,14 @@ def test_process_queue_and_staging():
         ev_doc_after = json.loads(ev_path.read_text(encoding='utf-8'))
         assert ev_doc_after['videos'] == [], 'video_evidence entry must be removed when video is withdrawn'
 
+        # Verify container command uses Debian /usr/bin/python3 (with numpy/PIL) and avoids UID 0
+        cmd_bin = videos_dir / 'sample.bin'
+        cmd_bin.write_bytes(b'test')
+        cmd = vw.build_docker_command(cmd_bin, {'uploadId': upload_id, 'sha256': video_sha, 'note': ''}, 'reworld-render:92')
+        assert '/usr/bin/python3' in cmd
+        user_flag = cmd[cmd.index('--user') + 1]
+        assert not user_flag.startswith('0:'), user_flag
+
     print('PASS process_queue extraction, Stage 2 balanced 12-frame staging, error drain & cleanup')
 
 

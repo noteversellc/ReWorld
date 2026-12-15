@@ -381,11 +381,11 @@ def main():
     else:
         sample_fps = 1.0
 
-    vf = "fps=%s,scale='min(1280,iw)':-2" % (sample_fps,)
+    vf = "fps=%s,scale='min(1280,iw)':-2,format=yuvj420p" % (sample_fps,)
     proc = subprocess.Popen(
         [
             'ffmpeg', '-nostdin', '-hide_banner', '-loglevel', 'error',
-            '-i', '/input.bin', '-vf', vf,
+            '-i', '/input.bin', '-map', '0:v:0', '-an', '-sn', '-dn', '-vf', vf,
             '-f', 'image2pipe', '-vcodec', 'mjpeg', '-q:v', '3', '-',
         ],
         stdout=subprocess.PIPE,
@@ -522,20 +522,25 @@ if __name__ == '__main__':
 """
 
 
-def run_docker_extractor(bin_path, job, image=DEFAULT_IMAGE):
+def build_docker_command(bin_path, job, image=DEFAULT_IMAGE):
     job_payload = {
         'uploadId': job.get('uploadId', ''),
         'sha256': job.get('sha256', ''),
         'note': job.get('note', ''),
     }
-    command = [
+    try:
+        st = os.stat(str(bin_path))
+        user_spec = ('%d:%d' % (st.st_uid, st.st_gid)) if st.st_uid != 0 else '65534:65534'
+    except OSError:
+        user_spec = '65534:65534'
+    return [
         'docker', 'run', '--rm',
         '--log-driver', 'none',
         '--network', 'none',
         '--read-only',
         '--cap-drop', 'ALL',
         '--security-opt', 'no-new-privileges',
-        '--user', '65534:65534',
+        '--user', user_spec,
         '--cpus', '2',
         '--memory', '1536m',
         '--pids-limit', '96',
@@ -544,8 +549,12 @@ def run_docker_extractor(bin_path, job, image=DEFAULT_IMAGE):
         '-e', 'VIDEO_JOB_JSON=' + json.dumps(job_payload, ensure_ascii=False),
         '-v', str(bin_path.resolve()) + ':/input.bin:ro',
         image,
-        'python3', '-B', '-c', CONTAINER_EXTRACT_SCRIPT,
+        '/usr/bin/python3', '-B', '-c', CONTAINER_EXTRACT_SCRIPT,
     ]
+
+
+def run_docker_extractor(bin_path, job, image=DEFAULT_IMAGE):
+    command = build_docker_command(bin_path, job, image)
     proc = subprocess.run(
         command,
         stdout=subprocess.PIPE,
