@@ -34,5 +34,9 @@
   "studio/xuhui.glb": {
     "size": 576488,
     "sha256": "f6ebf20d47403ad5d479151c2c55b2135e37d63806f980c7bda517fd4fe4d488"
+  },
+  "public/xuedao-astra.glb.gz": {
+    "size": 2828255,
+    "sha256": "cb57b035affeac03dfd6dcaebbe0b9331dc6df5f506fbb283248ca968088e39a"
   }
 }
