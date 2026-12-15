@@ -622,7 +622,7 @@ export function videoStore(dir,check,options={}){
   const now=Date.now()
   item.updated=now
   saveIndex(db)
-  if(data.reextract===true||data.approvedForRestore===true||!existsSync(denseManifestPath(uploadId))){
+  if(data.reextract===true||typeof data.approvedForRestore==='boolean'||!existsSync(denseManifestPath(uploadId))){
    writeQueueJob(item,{reextract:data.reextract===true})
   }
   return formatItem(item,ctx,now)

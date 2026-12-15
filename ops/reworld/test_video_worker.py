@@ -174,10 +174,16 @@ def test_process_queue_and_staging():
         assert manifest_loaded['frameCount'] == 20
         assert manifest_loaded['routeMode'] == 'east_west_roundtrip'
 
-        # Check Stage 2 video_evidence.json & evidence/*.jpg
+        # Check Stage 2 video_evidence.json & evidence/*.jpg (Contract 1B: {updated, videos: [{uploadId, ..., selected}]})
         ev_path = restore_dir / 'video_evidence.json'
         assert ev_path.exists()
-        ev_rows = json.loads(ev_path.read_text(encoding='utf-8'))
+        ev_doc = json.loads(ev_path.read_text(encoding='utf-8'))
+        assert isinstance(ev_doc, dict) and isinstance(ev_doc.get('updated'), int)
+        assert isinstance(ev_doc.get('videos'), list) and len(ev_doc['videos']) == 1
+        vid_entry = ev_doc['videos'][0]
+        assert vid_entry['uploadId'] == upload_id and vid_entry['routeMode'] == 'east_west_roundtrip'
+        assert vid_entry['frameCount'] == 20
+        ev_rows = vid_entry['selected']
         assert len(ev_rows) == 12
         seg_tally = {}
         for row in ev_rows:
@@ -185,6 +191,7 @@ def test_process_queue_and_staging():
             assert row['image'].startswith(row['page'] + '#t=')
             assert row['view'] in ('街道', '近景', '反向')
             assert row['title'] and row['date'] == '2026' and row['location'] and row['facts']
+            assert 'index' in row and 'eastToWest' in row
             assert (restore_dir / 'evidence' / (row['sha256'] + '.jpg')).exists()
             seg_tally[row['segment']] = seg_tally.get(row['segment'], 0) + 1
         assert seg_tally == {'east_to_west_south': 5, 'west_turnaround': 2, 'west_to_east_north': 5}, seg_tally
@@ -200,8 +207,8 @@ def test_process_queue_and_staging():
         )
         assert len(extract_calls) == 1, 'should reuse existing manifest when sha matches'
         assert res2['staged'] == 12
-        ev_rows2 = json.loads(ev_path.read_text(encoding='utf-8'))
-        assert len(ev_rows2) == 12, 'video_evidence.json must deduplicate by uploadId'
+        ev_doc2 = json.loads(ev_path.read_text(encoding='utf-8'))
+        assert len(ev_doc2['videos']) == 1 and len(ev_doc2['videos'][0]['selected']) == 12, 'video_evidence.json must deduplicate by uploadId'
 
         # Failure cases & queue drain safety (must never leave *.json in queue!)
         fail_id = 'b' * 32
@@ -237,6 +244,8 @@ def test_process_queue_and_staging():
         )
         assert not qfile.exists()
         assert not dense_dir.exists(), 'dense dir must be cleaned when .bin is missing'
+        ev_doc_after = json.loads(ev_path.read_text(encoding='utf-8'))
+        assert ev_doc_after['videos'] == [], 'video_evidence entry must be removed when video is withdrawn'
 
     print('PASS process_queue extraction, Stage 2 balanced 12-frame staging, error drain & cleanup')
 

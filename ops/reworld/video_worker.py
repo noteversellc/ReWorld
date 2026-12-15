@@ -794,36 +794,73 @@ def stage_restore_evidence(upload_id, job, dense_dir, manifest, restore_dir):
         new_rows.append({
             'uploadId': upload_id,
             'sha256': digest,
+            'index': frame.get('index', 0),
+            'timeSec': t_sec,
+            'sharpness': frame.get('sharpness', 0.0),
+            'segment': seg,
+            'facing': facing,
+            'eastToWest': frame.get('eastToWest', 0.0),
+            'approxX': approx_x,
             'page': page_uri,
             'image': '%s#t=%s' % (page_uri, t_sec),
-            'view': view,
             'title': '学道街实拍录像 %s @ %ss (%s)' % (file_name, t_sec, seg),
             'date': date_str,
             'location': '成都锦江区学道街 x≈%.1fm (%s)' % (float(approx_x), seg),
+            'view': view,
             'facts': '；'.join(facts_parts),
-            'timeSec': t_sec,
-            'segment': seg,
-            'facing': facing,
-            'approxX': approx_x,
-            'sharpness': frame.get('sharpness', 0.0),
         })
 
     ev_file = restore_dir / 'video_evidence.json'
-    existing = []
+    existing_videos = _load_existing_video_entries(ev_file, upload_id)
+    video_entry = {
+        'uploadId': upload_id,
+        'sha256': manifest.get('videoSha256') or job.get('sha256', ''),
+        'durationSec': manifest.get('durationSec', 0),
+        'device': device,
+        'year': year if isinstance(year, int) else 0,
+        'note': note,
+        'routeMode': route_mode,
+        'frameCount': manifest.get('frameCount', len(manifest.get('frames') or [])),
+        'selected': new_rows,
+    }
+    existing_videos.append(video_entry)
+    write_json_atomic(ev_file, {'updated': int(time.time()), 'videos': existing_videos}, mode=0o600)
+    return len(new_rows)
+
+
+def _load_existing_video_entries(ev_file, exclude_upload_id):
+    existing_videos = []
     if ev_file.exists():
         try:
             loaded = json.loads(ev_file.read_text(encoding='utf-8'))
-            if isinstance(loaded, list):
-                existing = loaded
+            if isinstance(loaded, dict) and isinstance(loaded.get('videos'), list):
+                existing_videos = [
+                    v for v in loaded['videos']
+                    if isinstance(v, dict) and v.get('uploadId') != exclude_upload_id
+                ]
         except Exception:
-            existing = []
-    filtered = [
-        row for row in existing
-        if not (isinstance(row, dict) and (row.get('uploadId') == upload_id or row.get('page') == page_uri))
+            existing_videos = []
+    return existing_videos
+
+
+def remove_restore_evidence(upload_id, restore_dir):
+    if not restore_dir or not restore_dir.exists():
+        return
+    ev_file = restore_dir / 'video_evidence.json'
+    if not ev_file.exists():
+        return
+    try:
+        loaded = json.loads(ev_file.read_text(encoding='utf-8'))
+    except Exception:
+        return
+    if not isinstance(loaded, dict) or not isinstance(loaded.get('videos'), list):
+        return
+    kept = [
+        v for v in loaded['videos']
+        if isinstance(v, dict) and v.get('uploadId') != upload_id
     ]
-    filtered.extend(new_rows)
-    write_json_atomic(ev_file, filtered, mode=0o600)
-    return len(new_rows)
+    if len(kept) != len(loaded['videos']):
+        write_json_atomic(ev_file, {'updated': int(time.time()), 'videos': kept}, mode=0o600)
 
 
 def process_queue(
@@ -888,6 +925,7 @@ def process_queue(
                 dense_dir = videos_path / (upload_id + '-dense')
                 if not bin_path.exists():
                     shutil.rmtree(str(dense_dir), ignore_errors=True)
+                    remove_restore_evidence(upload_id, restore_path)
                     processed += 1
                     continue
 
@@ -949,6 +987,8 @@ def process_queue(
                     and restore_path.exists()
                 ):
                     staged += stage_restore_evidence(upload_id, job, dense_dir, manifest, restore_path)
+                elif job.get('approvedForRestore') is False and restore_path.exists():
+                    remove_restore_evidence(upload_id, restore_path)
 
                 processed += 1
 
