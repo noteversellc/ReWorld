@@ -37,7 +37,7 @@ function release(o:T.Group){
  o.removeFromParent()
  o.traverse(n=>{if(n instanceof T.Mesh){n.geometry.dispose();for(const m of [n.material].flat())m.dispose()}})
 }
-export function exploration({place,update,start}:Hooks,world:T.Group,camera:T.PerspectiveCamera,controls:OrbitControls,draw:()=>void,sun:T.DirectionalLight):Explore{
+export function exploration({place,update,start}:Hooks,world:T.Group,camera:T.PerspectiveCamera,controls:OrbitControls,draw:()=>void,sun:T.DirectionalLight,onPan:()=>void):Explore{
  const store='v1:'+place.id+':'
  const known=new Set(['0,0']),loaded=new Map<string,T.Group>(),inflight=new Map<string,Promise<void>>()
  let [x,z]=start
@@ -74,6 +74,7 @@ export function exploration({place,update,start}:Hooks,world:T.Group,camera:T.Pe
   sun.position.set(x*300+380,480,z*300+260)
   sun.target.position.set(x*300,0,z*300)
   if(controls.enabled&&pan){
+   onPan()
    const delta=camera.position.clone().sub(controls.target)
    controls.target.set(x*300,0,z*300);camera.position.copy(controls.target).add(delta)
    controls.update()

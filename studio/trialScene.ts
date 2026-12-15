@@ -1,3 +1,4 @@
+import {orbitView} from './orbitView'
 import {walker} from './walk'
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
@@ -105,7 +106,7 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:
  controls.minDistance=1;controls.maxDistance=2500;controls.maxPolarAngle=Math.PI*.492
  const bounds=new T.Box3().setFromObject(root)
  const center=bounds.getCenter(new T.Vector3())
- let autoFit=false
+
  let wideLight=false
  const draw=()=>{
   const distance=controls.enabled?camera.position.distanceTo(controls.target):0
@@ -126,32 +127,10 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:
   }
   renderer.render(scene,camera)
  }
- function fitDistrict(){
-  const direction=new T.Vector3(.16,1,.64).normalize()
-  const right=new T.Vector3().crossVectors(camera.up,direction).normalize()
-  const up=new T.Vector3().crossVectors(direction,right)
-  const slope=Math.tan(T.MathUtils.degToRad(camera.fov/2))
-  const h=canvas.clientHeight
-  const vertical=Math.max(.45,1-2*(h<480?70:82)/h)
-  let distance=0
-  for(const x of [bounds.min.x,bounds.max.x])
-   for(const y of [bounds.min.y,bounds.max.y])
-    for(const z of [bounds.min.z,bounds.max.z]){
-     const delta=new T.Vector3(x,y,z).sub(center)
-     const extent=Math.max(Math.abs(delta.dot(right))/(camera.aspect*.94),Math.abs(delta.dot(up))/vertical)
-     distance=Math.max(distance,delta.dot(direction)+extent/slope)
-    }
-  controls.target.copy(center)
-  camera.position.copy(center).addScaledVector(direction,distance)
-  controls.update();draw()
- }
- let animation=0
- function stopZoom(){cancelAnimationFrame(animation);animation=0}
- controls.addEventListener('start',()=>{autoFit=false;stopZoom()})
+ const view=orbitView(canvas,camera,controls,root,bounds,draw)
  function go(i:number){
-  stopZoom()
-  autoFit=i===overview
-  if(autoFit){fitDistrict();return}
+  if(i===overview){view.overview();return}
+  view.manual()
   const [x,y,z]=shots[i]
   camera.position.copy(local(x,y,z))
   controls.target.copy(local(0,2.18,i===2?-7:i===3?-14:0))
@@ -168,52 +147,26 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:
   root.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true})
   draw()
  }
- function hitAt(x:number,y:number){
-  if(!controls.enabled)return
-  const r=canvas.getBoundingClientRect(),ray=new T.Raycaster()
-  ray.setFromCamera(new T.Vector2((x-r.left)*2/r.width-1,1-(y-r.top)*2/r.height),camera)
-  return ray.intersectObject(root).find(h=>h.object.visible)
- }
  function partAt(x:number,y:number){
-  const hit=hitAt(x,y)?.object
+  const hit=view.hitAt(x,y)?.object
   if(hit===roof)return 'roof'
   if(hit&&(hit===face||hit===glass||hit===body||hit===sides||hit.parent===doors))return 'door'
- }
- function zoomAt(x:number,y:number){
-  const hit=hitAt(x,y)
-  if(!hit)return
-  autoFit=false
-  stopZoom()
-  const from=camera.position.clone(),target=controls.target.clone()
-  const direction=from.clone().sub(target).normalize()
-  const end=hit.point.clone().addScaledVector(direction,Math.max(controls.minDistance,hit.distance*.36))
-  const start=performance.now()
-  const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:480
-  function step(now:number){
-   if(!controls.enabled)return
-   const t=T.MathUtils.smoothstep(now-start,0,duration)
-   camera.position.lerpVectors(from,end,t)
-   controls.target.lerpVectors(target,hit!.point,t)
-   controls.update()
-   if(t<1)animation=requestAnimationFrame(step)
-  }
-  animation=requestAnimationFrame(step)
  }
  const observer=new ResizeObserver(()=>{
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return
-  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(autoFit&&controls.enabled)fitDistrict();else draw()
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();view.resize()
  })
  observer.observe(canvas);controls.addEventListener('change',draw)
  camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
  camera.updateProjectionMatrix();go(overview)
  roof.userData.wall=true
- const movement=walker(canvas,camera,controls,root,draw,active=>{stopZoom();walk(active)})
- return {go,partAt,zoomAt,update,movement,async exportModel(){
+ const movement=walker(canvas,camera,controls,root,draw,active=>{view.manual();walk(active)})
+ return {go,partAt,zoomAt:view.zoomAt,update,movement,async exportModel(){
   const b=await new GLTFExporter().parseAsync(root,{binary:true})
   download(b as ArrayBuffer,'Xuedao-A01.glb')
  },dispose(){
   movement.dispose();observer.disconnect();controls.dispose();dispose(root);renderer.dispose()
-  stopZoom()
+  view.dispose()
  }}
 }

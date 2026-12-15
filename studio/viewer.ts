@@ -1,3 +1,4 @@
+import {orbitView,type Navigation} from './orbitView'
 import {tr} from './locale'
 import {exploration,type Hooks} from './explore'
 import {walker,type Walker} from './walk'
@@ -19,8 +20,9 @@ export async function glb(gate:T.Group){
  download(buffer,'SiyuanBridge.glb')
 }
 export type Pose={eye:number[],target:number[]}
-export async function inspect(canvas:HTMLCanvasElement,data:ArrayBuffer,pose?:{current?:Pose},walk?:{current?:Walker},change?:(on:boolean)=>void,hooks?:Hooks){
+export async function inspect(canvas:HTMLCanvasElement,data:ArrayBuffer,pose?:{current?:Pose},walk?:{current?:Walker},change?:(on:boolean)=>void,hooks?:Hooks,nav?:{current?:Navigation},signal?:AbortSignal){
  const gltf=await new GLTFLoader().parseAsync(data,'')
+ if(signal?.aborted)return ()=>{}
  const object=gltf.scene
  if(gltf.asset.generator==='ReWorld'||walk)finish(object)
  const scene=new T.Scene()
@@ -50,21 +52,28 @@ export async function inspect(canvas:HTMLCanvasElement,data:ArrayBuffer,pose?:{c
   controls.target.fromArray(pose.current.target)
   camera.position.fromArray(pose.current.eye)
  }
- controls.maxPolarAngle=Math.PI*.495;controls.minDistance=size*.05;controls.maxDistance=size*3
+ controls.maxPolarAngle=Math.PI*.495;controls.minDistance=size*.002;controls.maxDistance=size*3
  const draw=()=>render.render(scene,camera)
+ const view=orbitView(canvas,camera,controls,object,box,draw,!pose?.current,()=>grid?.focus())
+ if(nav)nav.current=view
  const resize=()=>{
   const {clientWidth:w,clientHeight:h}=canvas
+  if(!w||!h)return
   render.setSize(w,h,false)
-  camera.aspect=w/h;camera.updateProjectionMatrix();draw()
+  camera.aspect=w/h;camera.updateProjectionMatrix();view.resize()
  }
  controls.update();controls.addEventListener('change',draw)
- const grid=hooks?exploration(hooks,object,camera,controls,draw,sun):undefined
+ const grid=hooks?exploration(hooks,object,camera,controls,draw,sun,view.manual):undefined
  if(hooks)hooks.api.current=grid
- const movement=walk&&change?walker(canvas,camera,controls,object,draw,change,grid):undefined
+ const movement=walk&&change?walker(canvas,camera,controls,object,draw,on=>{view.manual();change(on)},grid):undefined
  if(walk)walk.current=movement
  const observer=new ResizeObserver(resize)
  observer.observe(canvas);resize()
  return ()=>{
+  view.dispose()
+  if(nav?.current===view)nav.current=undefined
+  if(walk)walk.current=undefined
+  if(hooks)hooks.api.current=undefined
   movement?.dispose();grid?.dispose()
   if(pose)pose.current={eye:camera.position.toArray(),target:controls.target.toArray()}
   observer.disconnect();controls.dispose()

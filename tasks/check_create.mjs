@@ -10,9 +10,58 @@ try{
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
  try{
  for(const width of [1280,375]){
- const p=await browser.newPage({locale:'zh-CN',viewport:{width,height:800}})
- p.setDefaultTimeout(6000)
+ const touch=width===375
+ const p=await browser.newPage({locale:'zh-CN',hasTouch:touch,isMobile:touch,viewport:{width,height:800}})
+ p.setDefaultTimeout(15000)
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ await p.addInitScript(()=>{
+  const proto=WebGL2RenderingContext.prototype,lookup=proto.getUniformLocation,write=proto.uniformMatrix4fv
+  const views=new WeakSet()
+  proto.getUniformLocation=function(program,name){
+   const loc=lookup.call(this,program,name)
+   if(loc&&name==='viewMatrix')views.add(loc)
+   return loc
+  }
+  proto.uniformMatrix4fv=function(loc,transpose,m){
+   if(views.has(loc)&&this.canvas.matches('.stage canvas'))window.eye=Array.from(m.slice(12,15))
+   return write.call(this,loc,transpose,m)
+  }
+ })
+ async function checkView(label){
+  const button=name=>p.getByRole('button',{name,exact:true})
+  await button('全景').click()
+  const canvas=p.locator('.stage canvas')
+  const panel=p.locator('#modelPanel')
+  assert(await panel.isVisible())
+  await button('收起面板').click()
+  assert(await panel.isHidden())
+  await p.waitForTimeout(300)
+  const before=await p.evaluate(()=>window.eye)
+  assert(before)
+  const {x,y,width:w,height:h}=await canvas.boundingBox()
+  if(touch){
+   for(let i=0;i<2;i++)await p.touchscreen.tap(x+w/2,y+h/2)
+  }else await canvas.dblclick()
+  await p.waitForTimeout(800)
+  const after=await p.evaluate(()=>window.eye)
+  assert.notDeepEqual(after,before,label+' double tap')
+  assert(await panel.isHidden())
+  await button('全景').click()
+  assert.deepEqual(await p.evaluate(()=>window.eye),before)
+  await button('展开面板').click()
+  assert(await panel.isVisible())
+  if(touch){
+   await p.setViewportSize({width:667,height:375})
+   await button('收起面板').click()
+   await button('展开面板').click()
+   await p.setViewportSize({width,height:800})
+  }
+  await p.screenshot({path:'output/v82/'+label+'-'+width+'.png'})
+  assert.deepEqual(errors,[])
+ }
  await p.goto(url+'/?place=xuhui')
+ await checkView('existing')
  await p.getByText('＋ 新建沙盘').click()
  const dialog=p.getByRole('dialog')
  const submit=dialog.locator('.primary')
@@ -39,6 +88,7 @@ try{
  await other.close()
  await p.locator('input[type=file]').setInputFiles('studio/xuhui.glb')
  await p.getByText('下载原始 GLB ↓').waitFor()
+ await checkView('attached')
  assert.equal(p.url(),address)
  assert.equal((await p.request.post(url+'/api/attach?id='+id,upload)).status(),409)
  await p.getByText('＋ 新建沙盘').click()
@@ -46,6 +96,7 @@ try{
  await p.getByText('发布到本机').click()
  await p.waitForURL(u=>u.href!==address)
  await p.getByText('下载原始 GLB ↓').waitFor()
+ await checkView('created')
  await p.close()
  console.log('PASS',width)
  }

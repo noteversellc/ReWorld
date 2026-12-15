@@ -1,7 +1,9 @@
+import {SceneHeading,SceneView} from './SceneView'
+import type {Navigation} from './orbitView'
 import {useSceneTaps} from './useSceneTaps'
 import {Contributors} from './Contributors'
 import {Nickname} from './Nickname'
-import {Account} from './Account'
+import {PublicActions} from './PublicActions'
 import {site} from './trial'
 import {useLanguage} from './Language'
 import {locale,setLocale,tr} from './locale'
@@ -37,16 +39,23 @@ async function request(path:string,body?:BodyInit){
 const issue=(e:unknown)=>e instanceof Error?e.message:tr("操作未完成")
 const href=(id:string)=>'?place='+encodeURIComponent(id)
 const campus=community?'minhang':new URLSearchParams(location.search).get('place')||'minhang'
-function Preview({data,match=false,walk,change,hooks}:{hooks?:Hooks,data:ArrayBuffer,match?:boolean,walk?:{current?:Walker},change?:(on:boolean)=>void}){
+function Preview({data,match=false,walk,change,hooks,nav,ready}:{nav?:{current?:Navigation},ready?:(ok:boolean)=>void,hooks?:Hooks,data:ArrayBuffer,match?:boolean,walk?:{current?:Walker},change?:(on:boolean)=>void}){
  const pose=useRef<Pose>()
  const canvas=useRef<HTMLCanvasElement>(null)
  const [error,show]=useState('')
  useEffect(()=>{
-  let closed=false,dispose:(()=>void)|undefined
-  inspect(canvas.current!,data,match?pose:undefined,walk,change,hooks).then(fn=>{if(closed)fn();else dispose=fn}).catch(e=>show(issue(e)))
-  return ()=>{closed=true;dispose?.()}
+  const controller=new AbortController()
+  show('');ready?.(false)
+  let dispose:(()=>void)|undefined
+  inspect(canvas.current!,data,match?pose:undefined,walk,change,hooks,nav,controller.signal).then(fn=>{
+   if(controller.signal.aborted)fn()
+   else{dispose=fn;ready?.(true)}
+  }).catch(e=>{if(!controller.signal.aborted)show(issue(e))})
+  return ()=>{controller.abort();dispose?.()}
  },[data])
- return <>{error&&<p role="alert">{error}</p>}<canvas ref={canvas} aria-label={tr("独立项目预览")}/></>
+ const {handlers,cancel}=useSceneTaps(()=>{},(x,y)=>nav?.current?.zoomAt(x,y))
+ useEffect(()=>cancel,[cancel,data])
+ return <>{error&&<p className="loading" role="alert">{error}</p>}<canvas {...(nav?handlers:{})} ref={canvas} aria-label={tr("独立项目预览")}/></>
 }
 function NewPlace({close,places}:{close:()=>void,places:Place[]}){
  const [source,locate]=useState('xuhui'),[finding,search]=useState(false),[locationError,warn]=useState('')
@@ -141,13 +150,15 @@ function Draft({place,owner,ask}:{place:Place,owner:boolean,ask:()=>void}){
  {error&&<p role="alert">{error}</p>}
  </section></main>
 }
-function Independent({place:latest,owner,candidate}:{place:Place,owner:boolean,candidate?:Report}){
+function Independent({place:latest,owner,candidate,ask}:{ask:()=>void,place:Place,owner:boolean,candidate?:Report}){
  const [place,display]=useState(latest)
  const [latestRound,unseen]=useState('')
  const [notice,announce]=useState(''),[next,pending]=useState<Report>()
  const auto=useRef(true),last=useRef('')
 
  const [data,setData]=useState<ArrayBuffer>(),[error,show]=useState(''),[prior,compare]=useState(false)
+ const nav=useRef<Navigation>()
+ const [ready,init]=useState(false),[collapsed,collapse]=useState(false)
  const walk=useRef<Walker>(),[walking,setWalking]=useState(false)
  const [preview,setPreview]=useState<string>()
  const grid=useRef<Explore>(),[area,report]=useState(initialGrid)
@@ -174,6 +185,7 @@ function Independent({place:latest,owner,candidate}:{place:Place,owner:boolean,c
  const url='/models/'+(preview??(prior?place.previous:place.asset))+'.glb'
  useEffect(()=>{
   let active=true
+  show('')
   fetch(url).then(r=>{if(!r.ok)throw Error(tr("模型加载失败"));return r.arrayBuffer()}).then(buf=>{if(active)setData(buf)}).catch(e=>{if(active)show(issue(e))})
   return ()=>{active=false}
  },[url])
@@ -181,28 +193,37 @@ function Independent({place:latest,owner,candidate}:{place:Place,owner:boolean,c
   if(!confirm(place.previous?tr("恢复上一版？当前模型会保留在历史记录中。"):tr("返回空白草稿？已生成的模型仍可从历次建议下载。")))return
   try{await request('rollback',JSON.stringify({project:place.id,revision:place.revision,asset:place.asset}));location.reload()}catch(e){show(issue(e))}
  }
- return <div className="remote">
+ return <>
+ <SceneView className="remote" panel="modelPanel" collapsed={collapsed} collapse={collapse}
+  ready={ready} overview={()=>nav.current?.overview()} walking={walking} movement={place.geo?()=>walk.current:undefined}>
   {(notice||next||latest.asset!==place.asset)&&<div className="versionNotice" aria-live="polite">{next?tr("有新的复原候选")+" "+next.version:latest.asset!==place.asset?tr("新版已就绪"):notice}
   {(next||latest.asset!==place.asset)&&<button onClick={()=>{
    walk.current?.stop();compare(false);auto.current=true;display(latest);setPreview(next?.hash)
    if(next)sessionStorage.setItem('rw.seen.'+place.id,next.hash)
    pending(undefined);announce(tr("已载入新版本"))
   }}>{tr("立即查看")}</button>}</div>}
-  {data&&<Preview data={data} match hooks={place.geo?{place,api:grid,update:report,start:[area.x,area.z]}:undefined} walk={place.geo?walk:undefined} change={setWalking}/>}
+  {data&&<Preview data={data} match nav={nav} ready={init} hooks={place.geo?{place,api:grid,update:report,start:[area.x,area.z]}:undefined} walk={place.geo?walk:undefined} change={setWalking}/>}
  {place.geo&&<Frontier area={area} walking={walking} visit={(x,z)=>grid.current?.visit(x,z)}/>}
- {walking?<div className="walkPad"><div>{tr("拖动看向四周 · WASD 移动 · Shift 加速")}</div>
- <div className="modelActions">{[['a',tr("左移")],['w',tr("前进")],['s',tr("后退")],['d',tr("右移")]].map(([key,label])=><button key={key} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);walk.current?.move(key,true)}} onLostPointerCapture={()=>walk.current?.move(key,false)}>{label}</button>)}
- <button onClick={()=>walk.current?.stop()}>{tr("退出漫游")}</button></div></div>:
- <div className="caption"><strong>{place.id==='xuhui'?tr(place.name):place.name}</strong><p>{+place.lat.toFixed(6)}°, {+place.lon.toFixed(6)}°　·　{preview?tr("复原对照 · 待核实"):prior?tr("上一版"):place.generated?tr("AI 建模 · 待核实"):place.geo?place.geo.count+" "+tr("个建筑轮廓 · 估算外观"):tr("独立 GLB")}　{tr("·　拖动环绕，滚轮缩放")}</p>
+ {place.geo&&<a className="osmCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenFreeMap © OpenMapTiles · © OpenStreetMap · ODbL</a>}
+ {error&&<p className="loading" role="alert">{error}</p>}
+ </SceneView>
+ <aside hidden={collapsed} id="modelPanel">
+ <SceneHeading context={<>{tr("纬度")} {+place.lat.toFixed(6)}° · {tr("经度")} {+place.lon.toFixed(6)}°</>}
+  title={place.id==='xuhui'?tr(place.name):place.name}
+  version={preview?tr("复原对照 · 待核实"):prior?tr("上一版"):place.revision!=null?'v'+place.revision:null}/>
+ <nav><button onClick={ask}>{tr("随手纠错")}</button>
+ {place.id===site&&<a href="/xuedao">{tr('共建入口')}</a>}</nav>
+ <p>{tr("拖动旋转，双击靠近，滚轮或双指缩放。")}</p>
+ <h3>{tr("版本")}</h3>
+ <p>{preview?tr("复原对照 · 待核实"):prior?tr("上一版"):place.generated?tr("AI 建模 · 待核实"):place.geo?place.geo.count+" "+tr("个建筑轮廓 · 估算外观"):tr("独立 GLB")}</p>
+ {walking&&<p>{tr("拖动看向四周 · WASD 移动 · Shift 加速")}</p>}
  <div className="modelActions">
- {place.id===site&&<a href="/xuedao">{tr('共建入口')}</a>}
- {place.geo&&<button className="enterWalk"  onClick={()=>walk.current?.start()}>{tr("进入漫游")}</button>}
- {place.restoring&&<Restoration report={candidate} compare={v=>{auto.current=!v;setPreview(v);if(v===next?.hash)pending(undefined)}} preview={preview}/>}
- {!preview&&place.previous&&<button onClick={()=>compare(!prior)}>{prior?tr("查看新版"):tr("对比上一版")}</button>}
+ {!walking&&place.restoring&&<Restoration report={candidate} compare={v=>{auto.current=!v;setPreview(v);if(v===next?.hash)pending(undefined)}} preview={preview}/>}
+ {!walking&&!preview&&place.previous&&<button onClick={()=>compare(!prior)}>{prior?tr("查看新版"):tr("对比上一版")}</button>}
  <a href={url} download={place.name+'.glb'}>{place.generated||prior||preview?tr("下载 GLB ↓"):tr("下载原始 GLB ↓")}</a>
- {!preview&&owner&&!!place.revision&&<button onClick={undo}>{place.previous?tr("恢复上一版"):tr("退回草稿")}</button>}
- </div>{error&&<p role="alert">{error}</p>}</div>}
- {place.geo&&<a className="osmCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenFreeMap © OpenMapTiles · © OpenStreetMap · ODbL</a>}</div>
+ {!walking&&!preview&&owner&&!!place.revision&&<button onClick={undo}>{place.previous?tr("恢复上一版"):tr("退回草稿")}</button>}
+ </div></aside>
+ </>
 }
 function Workbench({catalog,update,askAt}:{askAt:(point:Spot["point"])=>void,catalog:Catalog,update:(data:Catalog)=>void}){
  const head=catalog.versions[catalog.versions.length-1]
@@ -355,17 +376,18 @@ function Workbench({catalog,update,askAt}:{askAt:(point:Spot["point"])=>void,cat
  }
  const author=(id:string)=>id===catalog.me?tr("我"):tr("创作者")+" "+id.slice(0,5)
  return <>
- <div className={'stage '+(collapsed?'wide':panel==='照片'||active?'focused':'')}><canvas ref={canvas} aria-label={tr("闵行校区")}
+ <SceneView panel="campusPanel" collapsed={collapsed} collapse={collapse} ready={ready} overview={()=>visit()}
+ shortcuts={(['gate','lake','library'] as const).map(k=>
+ <button key={k} disabled={!ready} onClick={()=>visit(k)}>{k==='library'?tr("主馆"):tr(labels[k])}</button>)}>
+ <canvas ref={canvas} aria-label={tr("闵行校区")}
  {...handlers}/>
  <div ref={marker} className="spotPin" hidden/>
  {!ready&&<div className="loading">{message||tr("正在载入校园…")}</div>}
  {active&&<div className="viewTag">{demo?tr("练习 ·"):''}{original?tr("已发布的样子"):result?.changed?tr("修改预览 · 尚未发布"):tr("当前效果")}</div>}
- <div className="presets">{(['gate','lake','library'] as const).map(k=>
- <button key={k} disabled={!ready} onClick={()=>visit(k)}>{k==='library'?tr("主馆"):tr(labels[k])}</button>)}
- <button disabled={!ready} onClick={()=>visit()}>{tr("全景")}</button>
- <button aria-controls="campusPanel" aria-expanded={!collapsed} onClick={()=>collapse(!collapsed)}>{collapsed?tr("展开面板"):tr("收起面板")}</button></div></div>
+ </SceneView>
  <aside hidden={collapsed} id="campusPanel">
- <div className="row"><div><small>MINHANG　/　{offline?tr("离线编辑"):owner?tr("维护者"):tr("贡献者")}</small><h2>{active?tr(labels[active.spot?.kind??'gate']):panel==='审核'?tr("共建建议"):panel==='版本'?tr("思源门版本"):spot?tr(labels[spot.kind]):tr("闵行校区")}</h2></div><em>v{head.id}</em></div>
+ <SceneHeading context={<>MINHANG　/　{offline?tr("离线编辑"):owner?tr("维护者"):tr("贡献者")}</>} version={'v'+head.id}
+  title={active?tr(labels[active.spot?.kind??'gate']):panel==='审核'?tr("共建建议"):panel==='版本'?tr("思源门版本"):spot?tr(labels[spot.kind]):tr("闵行校区")}/>
  {!offline&&<nav>{['照片',...(spot?.kind==='gate'?['编辑']:[]),'审核','版本'].map(s=><button key={s} disabled={busy} aria-label={s==='审核'?tr(community&&!owner?'我的提案':'审核'):undefined} aria-pressed={s===panel} onClick={()=>{if(s!==panel||s==='审核')refresh(s)}}>{s==='照片'?tr("随手纠错"):s==='编辑'?tr("专业编辑"):tr(community&&!owner&&s==='审核'?'我的提案':s)}{s==='审核'&&pending.length?' · '+pending.length:''}</button>)}</nav>}
  {message&&<p role="status">{message}{undo!==undefined&&<button className="undo" disabled={busy} onClick={()=>action('restore',{id:undo,head:head.id},tr("已撤销，原来的效果已恢复"))}>{tr("撤销这次发布")}</button>}</p>}
  {campusPlace.asset&&<div><small>{tr("AI 增建 · 待核实 · 离线包不含此层")}</small>
@@ -486,19 +508,17 @@ function Studio(){
  const place=catalog.places.find(p=>p.id===(offline?'minhang':campus))
  if(!place)return <a href="/">{tr("返回闵行校区")}</a>
  return <>
- <header><b>Re<span>World</span></b>{language}
- {community?<><strong>{tr('闵行校区')}</strong>
- <a className="earthLink" href="/earth">{tr('地球选点')}</a>
- <a href={'/api/download?v='+catalog.versions.at(-1)!.id}>{tr('下载离线版 HTML ↓')}</a>
- <Account guest={!!catalog.guest}/>
- </>:offline?<strong>{tr("闵行校区 · 离线版")}</strong>:<>
+ <header className={community?'publicBar':undefined}><b>Re<span>World</span></b>{language}
+ {community?<PublicActions name={tr('闵行校区')} guest={catalog.guest}>
+ <a className="offlineDownload" href={'/api/download?v='+catalog.versions.at(-1)!.id}>{tr('下载离线版 HTML ↓')}</a>
+ </PublicActions>:offline?<strong>{tr("闵行校区 · 离线版")}</strong>:<>
  <select aria-label={tr("切换沙盘")} value={place.id} onChange={e=>location.assign(href(e.target.value))}>{catalog.places.map(p=><option value={p.id} key={p.id}>{p.id==='minhang'||p.id==='xuhui'?tr(p.name):p.name}</option>)}</select>
  <a className="earthLink" href="/earth">{tr("地球选点")}</a>
  <button onClick={()=>create(true)}>{tr("＋ 新建沙盘")}</button>
  <Ideas identity={catalog.me} canBuild={place.owner===catalog.me||place.owner==='sample'&&catalog.me===catalog.places[0].owner} refresh={()=>request('state').then(update)} anchor={anchor} clear={()=>setAnchor(undefined)} place={place} request={request} opener={ideas} allowed={catalog.me===place.owner||catalog.me===catalog.places[0].owner}/>
  {place.id==='minhang'&&<a href={'/api/download?v='+catalog.versions.at(-1)!.id}>{tr("下载离线版 HTML ↓")}</a>}</>}
  </header>
- {place.asset&&place.id!=='minhang'?<Independent candidate={candidate} place={place} owner={catalog.me===place.owner||place.owner==='sample'&&catalog.me===catalog.places[0].owner}/>:place.id!=='minhang'?<Draft place={place} ask={()=>ideas.current?.click()} owner={catalog.me===place.owner}/>:<Workbench askAt={point=>{setAnchor(point);ideas.current?.click()}} catalog={catalog} update={update}/>}
+ {place.asset&&place.id!=='minhang'?<Independent ask={()=>ideas.current?.click()} candidate={candidate} place={place} owner={catalog.me===place.owner||place.owner==='sample'&&catalog.me===catalog.places[0].owner}/>:place.id!=='minhang'?<Draft place={place} ask={()=>ideas.current?.click()} owner={catalog.me===place.owner}/>:<Workbench askAt={point=>{setAnchor(point);ideas.current?.click()}} catalog={catalog} update={update}/>}
  {adding&&<NewPlace places={catalog.places} close={()=>create(false)}/>}
  </>
 }

@@ -4,7 +4,7 @@ import type {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 
 export type Walker={start:()=>void,stop:()=>void,move:(key:string,on:boolean)=>void,dispose:()=>void}
 export function walker(canvas:HTMLCanvasElement,camera:T.PerspectiveCamera,controls:OrbitControls,object:T.Group,draw:()=>void,change:(on:boolean)=>void,grid?:Explore):Walker{
- const initialFov=camera.fov
+ const initialFov=camera.fov,initialNear=camera.near
  const origin=camera.position.clone(),target=controls.target.clone()
  let yaw=0,tilt=0,frame=0,time=0,drag:undefined|[number,number],active=false
  const pressed=new Set<string>()
@@ -80,7 +80,7 @@ export function walker(canvas:HTMLCanvasElement,camera:T.PerspectiveCamera,contr
   active=false;cancelAnimationFrame(frame);drag=undefined;pressed.clear()
   const [cx,cz]=grid?.focus()??[target.x,target.z]
   camera.position.copy(origin).sub(target);controls.target.set(cx,target.y,cz);camera.position.add(controls.target)
-  camera.fov=initialFov;camera.updateProjectionMatrix();controls.enabled=true;controls.update();draw();change(false)
+  camera.near=initialNear;camera.fov=initialFov;camera.updateProjectionMatrix();controls.enabled=true;controls.update();draw();change(false)
  }
  const down=(e:KeyboardEvent)=>{
   if(!active||document.querySelector('dialog[open]')||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)return

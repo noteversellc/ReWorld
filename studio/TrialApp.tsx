@@ -1,7 +1,8 @@
+import {SceneHeading,SceneView} from './SceneView'
 import {useSceneTaps} from './useSceneTaps'
 import {Contributors} from './Contributors'
 import {Nickname} from './Nickname'
-import {Account} from './Account'
+import {PublicActions} from './PublicActions'
 import {useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Camera,ChevronLeft,Download,RotateCcw,MapPin} from 'lucide-react'
@@ -34,13 +35,10 @@ function App(){
   if(standalone){setProfile({me:'offline'});return}
   api('/api/state').then(setProfile).catch(e=>show(failure(e)))
  },[])
- return <main className="xd"><div className="xdBar">
- {!standalone&&profile&&!profile.remote&&<a href={'/?place='+site}><ChevronLeft size={15}/>{tr('返回沙盘')}</a>}
- <b>Re<span>World</span></b><strong>{tr('学道街共建试点')}</strong>{language}
- {profile?.remote&&<><a href="/earth">{tr('地球选点')}</a><Account guest={!!profile.guest}/></>}</div>
- {profile?<Editor identity={profile.me} guest={profile.guest}/>:<p>{error||tr('正在打开工作台…')}</p>}</main>
+ return <main className="xd">
+ {profile?<Editor identity={profile.me} guest={profile.guest} remote={profile.remote} language={language}/>:<p>{error||tr('正在打开工作台…')}</p>}</main>
 }
-function Editor({identity,guest}:{identity:string,guest?:boolean}){
+function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean,remote?:boolean,language:ReturnType<typeof useLanguage>}){
  const canvas=useRef<HTMLCanvasElement>(null),scene=useRef<Awaited<ReturnType<typeof stage>>>()
  const data=useRef<ArrayBuffer>(),key='xd.v1.'+source+'.'+identity
  const [trial,set]=useState<Trial>(blank),[ready,init]=useState(false),[busy,wait]=useState(false)
@@ -131,19 +129,26 @@ function Editor({identity,guest}:{identity:string,guest?:boolean}){
  const problem=item?obstacle(item,trial.versions):''
  const status=(i:RecordItem)=>tr(({open:'待审核',accepted:'试验版已采用',withdrawn:'已撤回',returned:'已退回'})[i.state])
  const downloads=<div className="xdOptions"><button onClick={()=>run(async()=>{scene.current!.update(draft);try{await scene.current!.exportModel()}finally{scene.current!.update(shown)}})}><Download size={14}/> GLB</button>
- {!standalone&&<button onClick={()=>run(offline)}>{tr('下载离线版 HTML ↓')}</button>}</div>
- return <div className={collapsed?"xdLayout xdExpanded":shot===overview&&tab===0?"xdLayout xdOverview":"xdLayout"}>
- <div className="xdView">
+ {!remote&&!standalone&&<button onClick={()=>run(offline)}>{tr('下载离线版 HTML ↓')}</button>}</div>
+ return <>
+ <header className={remote?'publicBar':'xdBar'}>
+ {!standalone&&!remote&&<a href={'/?place='+site}><ChevronLeft size={15}/>{tr('返回沙盘')}</a>}
+ <b>Re<span>World</span></b>{language}
+ {remote?<PublicActions name={tr('学道街')} guest={guest}>
+  <button className="offlineDownload" disabled={!ready||busy} onClick={()=>run(offline)}>{tr('下载离线版 HTML ↓')}</button>
+ </PublicActions>:<strong>{tr('学道街共建试点')}</strong>}
+ </header>
+ <SceneView className="xdView" panel="xdPanel" collapsed={collapsed} collapse={collapse} ready={ready}
+  overview={()=>camera(overview)} selected={shot===overview} walking={walking} movement={()=>scene.current?.movement}
+  shortcuts={[0,1,3].map(i=><button key={i} disabled={!ready} aria-pressed={i===shot} onClick={()=>camera(i)}>{tr(shots[i])}</button>)}>
  <canvas {...handlers} ref={canvas} aria-label={tr('学道街共建试点')}/>
  <div className="xdBadge"><MapPin size={14}/> {shot===overview?tr('学道街'):'XD-A01'}　·　{tr('估算模型，待实景核对')}</div>
- <div className="xdShots">{walking?<>{[['a','左移'],['w','前进'],['s','后退'],['d','右移']].map(([key,label])=><button key={key} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);scene.current?.movement.move(key,true)}} onLostPointerCapture={()=>scene.current?.movement.move(key,false)}>{tr(label)}</button>)}<button onClick={()=>scene.current?.movement.stop()}>{tr('退出漫游')}</button></>:<>{[0,1,3,overview].map(i=><button key={i} disabled={!ready} aria-pressed={i===shot} onClick={()=>camera(i)}>{tr(shots[i])}</button>)}<button disabled={!ready} onClick={()=>scene.current?.movement.start()}>{tr('进入漫游')}</button></>}
- <button className="xdToggle" aria-controls="xdPanel" aria-expanded={!collapsed} onClick={()=>collapse(!collapsed)}>{tr(collapsed?'展开面板':'收起面板')}</button></div>
  <div className="xdCompare"><button aria-pressed={before} onClick={()=>compare(!before)}>{before?tr('查看修改'):tr('对照原版')}</button></div>
  <a className="xdCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenFreeMap © OpenMapTiles · © OpenStreetMap · ODbL</a>
- </div>
- <section className="xdPanel" hidden={collapsed} id="xdPanel">
- <div className="row"><small>CHENGDU　/　{standalone?tr('离线编辑'):'v'+head.id}</small><em>{trial.owner?tr('维护者'):guest?tr('访客'):tr('贡献者')}</em></div>
- <h2>{tr('学道街')}{shot!==overview&&' · A01'}</h2>
+ </SceneView>
+ <aside className="xdPanel" hidden={collapsed} id="xdPanel">
+ <SceneHeading context={<>CHENGDU　/　{standalone?tr('离线编辑'):trial.owner?tr('维护者'):guest?tr('访客'):tr('贡献者')}</>}
+  title={tr('学道街')+(shot!==overview?' · A01':'')} version={'v'+head.id}/>
  {!standalone&&<nav>{['随手纠错',trial.owner?'审核':'我的提案','版本'].map((k,i)=><button key={i} aria-pressed={i===tab} onClick={()=>{open(i);tell('');compare(false);if(i)run(()=>sync())}}>{tr(k)}</button>)}</nav>}
  {notice&&<p className="xdNote" role="status">{notice}</p>}
  {!ready&&!notice&&<p>{tr('正在打开工作台…')}</p>}
@@ -192,7 +197,7 @@ function Editor({identity,guest}:{identity:string,guest?:boolean}){
  <small>{v.from&&<><bdi>{v.nickname||tr('匿名')}</bdi> · </>}{v.time?new Date(v.time).toLocaleString(locale):'OSM'} {v.from?'#'+v.from:v.restore!==undefined?'↩ v'+v.restore:''}</small></button>)}
  {trial.owner&&version!==undefined&&version!==head.id&&<button className="primary" onClick={()=>{if(confirm(tr('恢复上一版？当前模型会保留在历史记录中。')))run(()=>sync('restore',{id:version}))}}>{tr('恢复 v')}{version}</button>}
  </>}
- </fieldset></section></div>
+ </fieldset></aside></>
 }
 setLocale(locale)
 document.title='ReWorld · '+tr('学道街共建试点')

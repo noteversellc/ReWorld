@@ -43,11 +43,8 @@ p{font-size:13px;color:#526862;line-height:1.65}
 p a{display:inline;background:none;padding:0;text-decoration:underline}
 [role=alert]{color:#aa432c}
 [role=status]{color:#104c40;background:#d9f6e7;padding:12px;border-radius:12px}
-.presets,.caption,.loading{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);padding:7px;background:#112c29dd;color:white;border-radius:16px;white-space:nowrap;backdrop-filter:blur(12px)}
+.presets,.loading{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);padding:7px;background:#112c29dd;color:white;border-radius:16px;white-space:nowrap;backdrop-filter:blur(12px)}
 .presets button{border:none;background:none}
-.caption{padding:14px 24px;text-align:center;white-space:normal;min-width:300px;overflow-wrap:anywhere}
-.caption a{display:inline-block;color:var(--ink)}
-.caption p{color:#ccded7;margin:4px 0 10px}
 .loading{top:44%;bottom:auto;padding:16px}
 .shade{position:fixed;inset:0;display:grid;place-items:center;background:#0a251f75;backdrop-filter:blur(5px)}
 .dialog{background:white;border-radius:19px;width:min(440px,94vw);max-height:95dvh;overflow:auto;padding:22px}
@@ -95,8 +92,6 @@ aside{scrollbar-width:thin;overflow-wrap:anywhere}
 @media(max-width:760px){.options button{min-height:46px}nav{margin-top:8px}.viewTag{font-size:12px}}
 
 @media(max-width:760px){
- .stage.focused{bottom:53dvh}
- .stage.focused+aside{height:53dvh}
  .review fieldset{margin:8px 0}
  .review h3{margin:3px 0}
  .review .primary,.photo .primary{position:sticky;bottom:0;min-height:44px;box-shadow:0 4px 0 #fcfdfa}
@@ -106,7 +101,6 @@ aside{scrollbar-width:thin;overflow-wrap:anywhere}
 @media(max-width:760px) and (max-height:570px){
  :root{--top:56px}
  header b{display:none}
- .presets{display:none}
 }
 .dictate{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .dictate input{min-width:0;flex:1 1 64px}
@@ -143,14 +137,11 @@ header .ideasOpen:hover{background:#a6edce}
 .draft{display:grid;place-items:center;overflow:auto;background:#e2eee8}.draft .dialog{overflow-wrap:anywhere;max-height:none}.draft small{color:#116b56;font-weight:650}.draft h2{margin:6px 0 12px}
 .modelActions{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;color:var(--ink)}
 header .earthLink{background:#86debe;color:#092d25;margin-left:auto}
-.walkPad,.remote .osmCredit{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);border-radius:14px;background:#0e2b2be6;color:white;text-align:center;padding:10px;width:max-content;max-width:96vw}
-.walkPad button{touch-action:none;user-select:none;margin-top:5px}
+.remote .osmCredit{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);border-radius:14px;background:#0e2b2be6;color:white;text-align:center;padding:10px;width:max-content;max-width:96vw}
 .remote .osmCredit{bottom:0;min-height:0;padding:2px 7px;color:var(--ink);background:#ffffffca;font-size:10px}
-.modelActions .enterWalk{background:#8ae7c6;color:#09291f}
 @media(max-width:760px){
  header .earthLink{margin:0}
  header select{max-width:34vw}
- .walkPad button{font-size:12px;padding:6px 8px}
 }
 .researchOpen{display:inline-flex;align-items:center;gap:6px}
 dialog.researchPanel{width:min(94vw,545px);text-align:left;line-height:1.7}
@@ -198,19 +189,16 @@ header{gap:clamp(4px,1vw,16px)}
  header{overflow:auto;align-content:flex-start}
  header>select{flex:1;max-width:calc(100% - 150px);min-width:36%}
  header .ideasOpen{margin:0}
- .presets{flex-wrap:wrap}
 }
-.presets{width:max-content;max-width:96%;flex-wrap:wrap;justify-content:center}
-@media(max-width:760px){.presets{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:thin}}
-html[data-community] header a{margin-left:0}
-html[data-community] header .earthLink{margin-left:auto}
+header.publicBar a{margin-left:0}
+header.publicBar .earthLink{margin-left:auto}
 html[data-community] .append input{width:18px;min-height:18px}
 html[data-community] .photo p{margin:8px 0}
 @media(max-width:760px){
- html[data-community] header {justify-content:center;align-content:center}
- html[data-community] header .earthLink{margin-left:0}
- html[data-community] header strong{display:none}
- html[data-community] header a{padding-inline:5px}
+ header.publicBar {justify-content:center;align-content:center}
+ header.publicBar .earthLink{margin-left:0}
+ header.publicBar strong{display:none}
+ header.publicBar a,header.publicBar button{padding-inline:5px}
 }
 
 dialog.rwLogin{margin:auto;border:0;color:#183c36;max-width:380px;box-shadow:0 24px 90px #0003}
@@ -239,3 +227,35 @@ dialog.rwLogin{margin:auto;border:0;color:#183c36;max-width:380px;box-shadow:0 2
 .myEntries a{display:grid;grid-template-columns:1fr auto;gap:4px;padding:12px;align-items:center;font-size:14px}
 .myEntries small{grid-column:1/-1;font-weight:400}
 .myEntries span{font-size:12px}
+.stage .presets{display:flex;bottom:24px;width:max-content;max-width:96%;gap:4px;flex-wrap:nowrap;padding:5px;background:#112c29ef}
+.sceneCommands{display:flex;min-width:0;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
+.presets button{flex:none}
+.presets button[aria-pressed=true]{background:#a5f3d3;color:#103e34}
+.presets .panelToggle{background:#ffffff18;color:#d6ffef}
+.presets .moveKey{user-select:none;touch-action:none}
+#modelPanel .modelActions{justify-content:flex-start}
+#modelPanel .modelActions>*{flex:1 0 100%;text-align:center}
+@media(max-width:760px){
+ .stage .presets{padding:3px;gap:2px}
+ .stage .presets button{padding:5px 7px;font-size:12px}
+ .stage .presets .moveKey{padding-inline:5px}
+
+}
+@media(max-height:570px) and (orientation:landscape){
+ :root{--top:52px;--panel:min(42vw,326px)}
+ header{flex-wrap:nowrap;align-items:center;overflow:auto;white-space:nowrap}
+ .stage{right:var(--panel);bottom:0}
+ .stage.wide{right:0}
+ aside{top:var(--top);height:auto;width:var(--panel)}
+}
+
+.sceneHeading h2{margin:5px 0}
+.sceneHeading em{flex:none}
+#modelPanel nav button{background:#116653;color:white}
+@media(max-width:760px) and (orientation:portrait){
+ :root:has(header.xdBar,header.publicBar){--top:56px}
+ header.xdBar,header.publicBar{align-content:center;flex-wrap:nowrap;white-space:nowrap;justify-content:safe center}
+}
+header.publicBar .offlineDownload{background:var(--mint);color:var(--ink)}
+header.publicBar .offlineDownload:hover{background:#a6edce}
+@media(max-width:760px){header.publicBar>*{flex-shrink:0}}
