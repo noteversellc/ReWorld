@@ -1032,3 +1032,10 @@ Chrome 390×844 触屏模拟，正式站 index-Cm_Eda5w 只有五个按钮；预
 - 成果与机制：前端建立 22 栋沿街建筑台账（南侧 `XD-S01..13`、北侧 `XD-N01..09`，4,026 顶点切片）及 4 种步行模式时空推算；后台 `survey.py` 提取屋顶三角重心内部点确保 `raise_near` 零报错，`blender_job.py` 新增 `shopfront`（无字底商开间）与 `courtyard_wall`（退界院墙门垛）原语；`pipeline.py`/`tick.py` 原生优先接入第一方录像 12 帧（`photos()` 录像模式 8 图交错上限），首次新帧自动解除停滞并跳过多余联网 `discover()` 节省周额度，且强制无同地航拍/俯瞰证据时地面录像不能使 `passed=true`。
 - 验收与首轮实测：`test_restore_video.py`（5 项含 Blender `.venv` 对 22 栋屋顶与 `shopfront`/`courtyard_wall` 真实导出通过 `validate_glb`：8,688 顶点、16 节点、237,448 B）、`check_xuedao_footprints.mjs`、`check_xuedao.mjs` 及跨模块 `video_worker -> pipeline.video_refs (12) -> photos (8)` 联调全部通过。已在 `172.245.250.66` 运行 `tick.py --now` 完成首轮录像驱动复原 **v006**（跳网检索直达 `design -> render -> audit`，94,944 顶点、25 节点、2,544,764 B），相对原 `best: v003` 消除路心黑块、补齐沿街路缘/铺装/基座/入口与双侧行道树并晋升为新最优候选（`best: v006`、`stalled: 0`、`builds: 4`，周额度保持 `used: 7% / limit: 16%`）。
 - 照片级边界（按 [photorealism.md](photorealism.md)）：`v006` 仍为候选实验版（`ready: false`、`passed: false`、`matched: 0`），因尚未依据录像精细调整每栋多楼层高、院墙与柱廊细节且缺少同地航拍俯瞰对照（待后续 `v007+` 继续迭代与补拍），线上 `studio/xuedao.glb` 基线未自动覆盖。
+
+## VST-149 · 关键帧卡片放大排版修正与全屏可缩放灯箱预览（Agy · 已合入并验证上线）
+> 关键帧太小，没法看，也不能放大。
+
+- 根因定位：`studio/trial.css` 第 16 行 `.xdPanel img`（`margin: 12px auto; border-radius: 10px`）覆盖了 `.videoDenseThumb img` 造成上下黑边与内嵌圆角；`.videoDenseGrid` 在 326 px 侧栏采用双列导致缩略图仅约 130 px 宽；`studio/VideoUpload.tsx` 尚无点击放大、缩放平移、键盘/缩略图切帧与回跳原视频时间点功能。
+- 分派 Agy 在 `/Volumes/ExtDisk/worktree/reworld-agy-dev` 短分支 `feat/vst-149-keyframe-lightbox`（基于 `410611f`，提交 `01e7946`）实施：修复侧栏样式并将 `.videoDenseGrid` 扩为自适应单列大图（`minmax(220px, 1fr)`）；在 `studio/VideoUpload.tsx` 按原生 `<dialog>` + `showModal()` + `closedby="any"` 实现 1×/2×/3× 缩放拖拽灯箱、`locateWalkFrame()` 邻近建筑识别、缩略图条、`ArrowLeft/Right/+/-/0` 键盘导航及「跳到此帧播放」视频联动；补齐 `studio/messages.json` 五语种 12 个文案键并扩展 `tasks/check_video_upload.mjs` 回归用例。
+- 主干合入与验收：`01e7946` 快进合入 `main`；通过 `npm run assets:check`、`npm run studio:build`、`node --experimental-strip-types tasks/check_video_upload.mjs`、`node tasks/check_locales.mjs`（`PASS 649` across 6 locales）与 `node --experimental-strip-types tasks/check_xuedao.mjs`；实机核验 `zh-TW` `375×812` / `1280×800` 与 `1×/2×` 灯箱截图无黑边与溢出，随本提交推送 `main` 并部署上线。
