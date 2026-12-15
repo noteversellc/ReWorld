@@ -268,8 +268,29 @@ header.publicBar .offlineDownload:hover{background:#a6edce}
 .videoBody{padding:12px;display:grid;gap:8px}
 .videoHint,.videoPrivacy,.videoEmpty{margin:0;font-size:12px;line-height:1.6;color:#4f6861}
 .videoPicker{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:0;background:#e5f3eb;color:#114e40}
-.videoSelected,.videoCard{background:white;border:1px solid #d9e6df;border-radius:10px;padding:10px;display:grid;gap:6px}
+.videoSelected,.videoCard{background:white;border:1px solid #d9e6df;border-radius:10px;padding:10px;display:grid;gap:6px;min-width:0}
 .videoName{font-size:13px;overflow-wrap:anywhere;min-width:0}
+.videoBadges{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.videoBadges:empty{display:none}
+.videoTag.pin{background:#fef3d6;color:#7a4f06}
+.videoTag.restore{background:#d7eef9;color:#0e4f73}
+.videoTag.pending{background:#eef1fa;color:#3d4d82}
+.videoTag.dense{background:#e2f4ea;color:#0f5745}
+.videoTag.warn{background:#fbeae6;color:#993622}
+.videoDensePanel{display:grid;gap:6px;padding-top:4px;border-top:1px dashed #d6e4dc;min-width:0}
+.videoSegFilters{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.videoSegBtn{font-size:11px;min-height:26px;padding:3px 8px;border-radius:999px;background:#eef4f0;color:#274c42;border:1px solid #d2e2da;max-width:100%;overflow-wrap:anywhere}
+.videoSegBtn[aria-pressed=true]{background:#116b56;color:white;border-color:#116b56}
+.videoDenseGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+.videoDenseThumb{margin:0;border-radius:7px;overflow:hidden;background:#102926;border:1px solid #d9e6df;min-width:0}
+.videoDenseThumb img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;margin:0;border-radius:0}
+.videoDenseThumb figcaption{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:3px 5px;background:#f4faf7;color:#21453c;font-size:10px;line-height:1.25;font-variant-numeric:tabular-nums;min-width:0}
+.videoDenseThumb figcaption span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.videoDenseToggle{background:#e8f3ee;color:#114b3e}
+.videoPinBtn{background:#fdf5df;color:#7a4f06}
+.videoPinBtn.active{background:#f7e2a8;color:#5e3b02}
+.videoRestoreBtn{background:#e3f1fa;color:#0e4f73}
+.videoRestoreBtn.active{background:#116b56;color:white}
 .videoMeta{display:block;font-size:11px;letter-spacing:0;color:#5a7068;line-height:1.5}
 .videoNote{margin:0;font-size:12px;color:#27443d;overflow-wrap:anywhere}
 .videoFields{display:grid;gap:8px}

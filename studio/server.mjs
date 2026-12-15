@@ -204,6 +204,12 @@ export function serve(dir='output/reworld/data',withSample=false,dispatch=remote
      const me=hash(token)
      return send('image/jpeg',video.frame({me,owner:Boolean(db&&db.places[0].owner===me),authenticated:true},new URL(req.url,origin).searchParams))
     }
+    if(path==='/api/video/dense-frame'){
+     const token=req.headers.cookie?.match(/(?:^|; )rw=([a-f0-9]{48})(?:;|$)/)?.[1]
+     check(token,'denied',403)
+     const me=hash(token)
+     return send('image/jpeg',video.denseFrame({me,owner:Boolean(db&&db.places[0].owner===me),authenticated:true},new URL(req.url,origin).searchParams))
+    }
     if(path==='/api/video/file'){
      const token=req.headers.cookie?.match(/(?:^|; )rw=([a-f0-9]{48})(?:;|$)/)?.[1]
      check(token,'denied',403)
@@ -239,7 +245,7 @@ export function serve(dir='output/reworld/data',withSample=false,dispatch=remote
     }
     reject('找不到资源',404)
    }
-   const isVideo=['/api/video/init','/api/video/chunk','/api/video/complete','/api/video/withdraw'].includes(path)
+   const isVideo=['/api/video/init','/api/video/chunk','/api/video/complete','/api/video/withdraw','/api/video/moderate'].includes(path)
    check(req.method==='POST'&&req.headers.origin===origin&&(db||isVideo),'请重新打开工作台',403)
    let token=req.headers.cookie?.match(/(?:^|; )rw=([a-f0-9]{48})(?:;|$)/)?.[1]
    if(path==='/api/video/init'&&!token){
@@ -259,7 +265,7 @@ export function serve(dir='output/reworld/data',withSample=false,dispatch=remote
    }
    const buffers=[]
    let size=0
-   const limit=path==='/api/video/init'?32768:path==='/api/video/complete'?2*1024*1024:path==='/api/video/withdraw'?8192:(path==='/api/create'||path==='/api/attach')?12*1024*1024:(path==='/api/trial'||path==='/api/propose'||path==='/api/ideas')?2*1024*1024:8192
+   const limit=path==='/api/video/init'?32768:path==='/api/video/complete'?2*1024*1024:(path==='/api/video/withdraw'||path==='/api/video/moderate')?8192:(path==='/api/create'||path==='/api/attach')?12*1024*1024:(path==='/api/trial'||path==='/api/propose'||path==='/api/ideas')?2*1024*1024:8192
    for await(const data of req){
     size+=data.length
     check(size<=limit,'文件过大',413)
@@ -269,6 +275,7 @@ export function serve(dir='output/reworld/data',withSample=false,dispatch=remote
    if(path==='/api/video/init')return json(video.init(videoCtx,JSON.parse(buf.toString())))
    if(path==='/api/video/complete')return json(await video.complete(videoCtx,JSON.parse(buf.toString())))
    if(path==='/api/video/withdraw')return json(video.withdraw(videoCtx,JSON.parse(buf.toString())))
+   if(path==='/api/video/moderate')return json(video.moderate(videoCtx,JSON.parse(buf.toString())))
    if(path==='/api/trial')return json(trial(me,db.places.find(p=>p.id===pilot),JSON.parse(buf.toString())))
    const next=structuredClone(db)
    if(path==='/api/create'||path==='/api/attach'||path==='/api/draft'){

@@ -138,6 +138,10 @@ const server=createServer(async(req,res)=>{
     check(member||recognized,'denied',403)
     return send('image/jpeg',video.frame(videoCtx,url.searchParams))
    }
+   if(path==='/api/video/dense-frame'){
+    check(member||recognized,'denied',403)
+    return send('image/jpeg',video.denseFrame(videoCtx,url.searchParams))
+   }
    if(path==='/api/video/file'){
     check(member||recognized,'denied',403)
     return video.serveFile(videoCtx,url.searchParams,req,res)
@@ -146,7 +150,7 @@ const server=createServer(async(req,res)=>{
   }
   check(req.method==='POST'&&req.headers.origin===origin,'denied',403)
   const isCampus=['/api/propose','/api/merge','/api/reject','/api/restore','/api/withdraw'].includes(path)
-  const isVideo=['/api/video/init','/api/video/chunk','/api/video/complete','/api/video/withdraw'].includes(path)
+  const isVideo=['/api/video/init','/api/video/chunk','/api/video/complete','/api/video/withdraw','/api/video/moderate'].includes(path)
   check(isCampus||isVideo||['/login','/logout','/api/trial'].includes(path),'invalid',404)
   if(path==='/api/video/chunk'){
    throttle(addr,'video-chunk',1200)
@@ -159,7 +163,7 @@ const server=createServer(async(req,res)=>{
   if(path==='/api/propose')throttle(addr,'submission',20)
   if(path==='/api/video/init')throttle(addr,'video-init',30)
   if(path==='/login')throttle(addr,'login',10)
-  const maxBody=path==='/api/video/complete'?2*1024*1024:path==='/api/video/init'?32768:path==='/api/video/withdraw'?8192:(path==='/api/trial'||path==='/api/propose'?1900000:1024)
+  const maxBody=path==='/api/video/complete'?2*1024*1024:path==='/api/video/init'?32768:(path==='/api/video/withdraw'||path==='/api/video/moderate')?8192:(path==='/api/trial'||path==='/api/propose'?1900000:1024)
   let length=0
   const chunks=[]
   for await(const block of req){
@@ -179,6 +183,10 @@ const server=createServer(async(req,res)=>{
   if(path==='/api/video/withdraw'){
    check(member||recognized,'denied',403)
    return json(video.withdraw(videoCtx,data))
+  }
+  if(path==='/api/video/moderate'){
+   check(member||recognized,'denied',403)
+   return json(video.moderate(videoCtx,data))
   }
   if(path==='/login'){
    const hash=sha(String(data.code).trim())

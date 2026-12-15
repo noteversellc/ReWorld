@@ -1,0 +1,14 @@
+[Unit]
+Description=Extract keyframes from uploaded ReWorld videos
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/reworld
+UMask=0077
+ExecStart=/usr/bin/python3 -B /opt/reworld/video_worker.py
+TimeoutStartSec=0
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full

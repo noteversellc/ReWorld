@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch uploaded ReWorld video extraction queue
+
+[Path]
+PathExistsGlob=/opt/reworld-trial/data/videos/queue/*.json
+Unit=reworld-video.service
+
+[Install]
+WantedBy=multi-user.target

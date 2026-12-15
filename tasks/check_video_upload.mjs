@@ -153,6 +153,47 @@ try{
   assert.equal(existsSync(resolve(unitDir,'videos',init2.uploadId+'.bin')),false)
   assert.equal(existsSync(resolve(unitDir,'videos',init2.uploadId+'-frame-0.jpg')),false)
 
+  // Pinned video exempt from 14-day retention purge; owner complete auto-pins & auto-approves on xuedao
+  const pinDir=mkdtempSync(root+'/pin-')
+  const pinStore=videoStore(pinDir,check,{maxTotalBytes:4*1024*1024})
+  const ownerUnitCtx={me:'owner-u',owner:true,authenticated:true}
+  const pinMp4=makeSyntheticMp4(2048)
+  const pinInit=pinStore.init(ownerUnitCtx,{site:'xuedao',fileName:'pinned.mp4',mimeType:'video/mp4',totalBytes:pinMp4.length,note:'从东口到西口调头返回东口',rights:true})
+  await pinStore.chunk(ownerUnitCtx,new URLSearchParams({id:pinInit.uploadId,offset:'0'}),{'x-chunk-sha256':sha(pinMp4)},[pinMp4])
+  const pinDone=await pinStore.complete(ownerUnitCtx,{uploadId:pinInit.uploadId,sha256:sha(pinMp4),frames:[{timeSec:1.0,dataUrl:sampleJpgUrl}]})
+  assert.equal(pinDone.pinned,true)
+  assert.equal(pinDone.approvedForRestore,true)
+  const pinQueue=resolve(pinDir,'videos','queue',pinInit.uploadId+'.json')
+  assert.equal(existsSync(pinQueue),true)
+  assert.equal(statSync(pinQueue).mode&0o777,0o600)
+  const pinJob=JSON.parse(readFileSync(pinQueue,'utf8'))
+  assert.equal(pinJob.uploadId,pinInit.uploadId)
+  assert.equal(pinJob.pinned,true)
+  assert.equal(pinJob.approvedForRestore,true)
+  // Simulate >14d age on pinned video -> must NOT be purged or marked expired
+  const pinIdxPath=resolve(pinDir,'videos','index.json')
+  const pinIdx=JSON.parse(readFileSync(pinIdxPath,'utf8'))
+  pinIdx.items[0].time=Date.now()-20*24*3600*1000
+  writeFileSync(pinIdxPath,JSON.stringify(pinIdx))
+  const pinClean=pinStore.clean(Date.now())
+  assert.equal(pinClean.purgedExpired,0)
+  assert.equal(existsSync(resolve(pinDir,'videos',pinInit.uploadId+'.bin')),true)
+  const pinList=pinStore.list(ownerUnitCtx,'xuedao')
+  assert.equal(pinList.length,1)
+  assert.equal(pinList[0].pinned,true)
+  assert.equal(pinList[0].approvedForRestore,true)
+  assert.equal(pinList[0].expired,false)
+  assert.equal(pinList[0].processingState,'queued')
+  assert.deepEqual(pinStore.frame(ownerUnitCtx,new URLSearchParams({id:pinInit.uploadId,index:'0'})),sampleJpgBuf)
+  // Withdraw pinned video must still delete .bin, queue/<id>.json, and <id>-dense/
+  const pinDenseDir=resolve(pinDir,'videos',pinInit.uploadId+'-dense')
+  mkdirSync(pinDenseDir,{recursive:true})
+  writeFileSync(resolve(pinDenseDir,'dense-0.jpg'),sampleJpgBuf)
+  pinStore.withdraw(ownerUnitCtx,{uploadId:pinInit.uploadId})
+  assert.equal(existsSync(resolve(pinDir,'videos',pinInit.uploadId+'.bin')),false)
+  assert.equal(existsSync(pinQueue),false)
+  assert.equal(existsSync(pinDenseDir),false)
+
   // Sequential append, partial-tail truncation on resume, short-.part conflict, and QuickTime wide+mdat magic
   const seqDir=mkdtempSync(root+'/seq-')
   const seqStore=videoStore(seqDir,check,{maxTotalBytes:4*1024*1024})
@@ -201,7 +242,7 @@ try{
  const guestApi=guestCtx.request
  const otherCtx=await browser.newContext()
  const otherApi=otherCtx.request
- const ownerCtx=await browser.newContext()
+ const ownerCtx=await browser.newContext({locale:'zh-CN'})
  const ownerApi=ownerCtx.request
 
  // Owner login
@@ -373,57 +414,107 @@ try{
   assert.equal(comp.frameCount,2)
  }
 
- // Verify permissions & files on disk
- {
-  const vDir=resolve(dir,'videos')
-  assert.equal(statSync(vDir).mode&0o777,0o700)
-  assert.equal(existsSync(resolve(vDir,uploadId+'.part')),false)
-  assert.equal(existsSync(resolve(vDir,uploadId+'.bin')),true)
-  assert.equal(statSync(resolve(vDir,uploadId+'.bin')).mode&0o777,0o600)
-  assert.equal(existsSync(resolve(vDir,uploadId+'-frame-0.jpg')),true)
-  assert.equal(existsSync(resolve(vDir,uploadId+'-frame-1.jpg')),true)
- }
+  // Verify permissions & files on disk (including queue job)
+  {
+   const vDir=resolve(dir,'videos')
+   assert.equal(statSync(vDir).mode&0o777,0o700)
+   assert.equal(existsSync(resolve(vDir,uploadId+'.part')),false)
+   assert.equal(existsSync(resolve(vDir,uploadId+'.bin')),true)
+   assert.equal(statSync(resolve(vDir,uploadId+'.bin')).mode&0o777,0o600)
+   assert.equal(existsSync(resolve(vDir,uploadId+'-frame-0.jpg')),true)
+   assert.equal(existsSync(resolve(vDir,uploadId+'-frame-1.jpg')),true)
+   assert.equal(existsSync(resolve(vDir,'queue',uploadId+'.json')),true)
+   assert.equal(statSync(resolve(vDir,'queue',uploadId+'.json')).mode&0o777,0o600)
+  }
 
- // Verify HTTP Range (206 Partial Content) & full download (200) & frame (200 JPEG)
- {
-  const rangeRes=await guestApi.get(url+'/api/video/file?id='+uploadId,{headers:{range:'bytes=0-1023'}})
-  assert.equal(rangeRes.status(),206)
-  assert.equal(rangeRes.headers()['accept-ranges'],'bytes')
-  assert.equal(rangeRes.headers()['content-range'],'bytes 0-1023/'+videoBuf.length)
-  assert.equal(rangeRes.headers()['content-length'],'1024')
-  assert.deepEqual(await rangeRes.body(),videoBuf.subarray(0,1024))
+  // Write simulated Stage 1 dense output (<uploadId>-dense/manifest.json + dense-0..2.jpg)
+  {
+   const denseDir=resolve(dir,'videos',uploadId+'-dense')
+   mkdirSync(denseDir,{recursive:true,mode:0o700})
+   const denseFrames=[
+    {index:0,file:'dense-0.jpg',timeSec:12.0,sharpness:420.5,luma:132,sha256:sha(sampleJpgBuf),bytes:sampleJpgBuf.length,segment:'east_to_west_south',facing:'south',eastToWest:0.2,approxX:75.0},
+    {index:1,file:'dense-1.jpg',timeSec:62.0,sharpness:380.2,luma:128,sha256:sha(sampleJpgBuf),bytes:sampleJpgBuf.length,segment:'west_turnaround',facing:'west_intersection',eastToWest:1.0,approxX:-125.0},
+    {index:2,file:'dense-2.jpg',timeSec:110.0,sharpness:450.8,luma:135,sha256:sha(sampleJpgBuf),bytes:sampleJpgBuf.length,segment:'west_to_east_north',facing:'north',eastToWest:0.3,approxX:50.0}
+   ]
+   for(const f of denseFrames)writeFileSync(resolve(denseDir,f.file),sampleJpgBuf,{mode:0o600})
+   writeFileSync(resolve(denseDir,'manifest.json'),JSON.stringify({
+    version:1,
+    uploadId,
+    videoSha256:videoSha,
+    routeMode:'east_west_roundtrip',
+    width:320,
+    height:180,
+    durationSec:125.4,
+    sampleFps:1.0,
+    totalSampled:125,
+    frameCount:3,
+    segments:{east_to_west_south:1,west_turnaround:1,west_to_east_north:1},
+    frames:denseFrames
+   }),{mode:0o600})
+  }
 
-  const fullRes=await guestApi.get(url+'/api/video/file?id='+uploadId)
-  assert.equal(fullRes.status(),200)
-  assert.equal(sha(await fullRes.body()),videoSha)
+  // Verify HTTP Range (206 Partial Content), full download (200), frame & dense-frame (200 JPEG)
+  {
+   const rangeRes=await guestApi.get(url+'/api/video/file?id='+uploadId,{headers:{range:'bytes=0-1023'}})
+   assert.equal(rangeRes.status(),206)
+   assert.equal(rangeRes.headers()['accept-ranges'],'bytes')
+   assert.equal(rangeRes.headers()['content-range'],'bytes 0-1023/'+videoBuf.length)
+   assert.equal(rangeRes.headers()['content-length'],'1024')
+   assert.deepEqual(await rangeRes.body(),videoBuf.subarray(0,1024))
 
-  const frameRes=await guestApi.get(url+'/api/video/frame?id='+uploadId+'&index=0')
-  assert.equal(frameRes.status(),200)
-  assert.equal(frameRes.headers()['content-type'],'image/jpeg')
-  assert.deepEqual(await frameRes.body(),sampleJpgBuf)
- }
+   const fullRes=await guestApi.get(url+'/api/video/file?id='+uploadId)
+   assert.equal(fullRes.status(),200)
+   assert.equal(sha(await fullRes.body()),videoSha)
 
- // Privacy isolation: other visitor sees nothing and gets 403 everywhere
- {
-  const otherList=await (await otherApi.get(url+'/api/video/list?site=xuedao')).json()
-  assert.deepEqual(otherList,[])
-  assert.equal((await otherApi.get(url+'/api/video/frame?id='+uploadId+'&index=0')).status(),403)
-  assert.equal((await otherApi.get(url+'/api/video/file?id='+uploadId)).status(),403)
-  assert.equal((await otherApi.post(url+'/api/video/withdraw',{data:{uploadId},headers:{origin:url}})).status(),403)
- }
+   const frameRes=await guestApi.get(url+'/api/video/frame?id='+uploadId+'&index=0')
+   assert.equal(frameRes.status(),200)
+   assert.equal(frameRes.headers()['content-type'],'image/jpeg')
+   assert.deepEqual(await frameRes.body(),sampleJpgBuf)
 
- // Maintainer (owner) sees contributor video, no raw author hash, can inspect file & frame
- {
-  const ownerList=await (await ownerApi.get(url+'/api/video/list?site=xuedao')).json()
-  assert.equal(ownerList.length,1)
-  assert.equal(ownerList[0].id,uploadId)
-  assert.equal(ownerList[0].own,false)
-  assert.equal('author' in ownerList[0],false)
-  assert.equal(ownerList[0].nickname,'步行者')
-  assert.equal(ownerList[0].frames.length,2)
-  assert.equal((await ownerApi.get(url+'/api/video/frame?id='+uploadId+'&index=1')).status(),200)
-  assert.equal((await ownerApi.get(url+'/api/video/file?id='+uploadId,{headers:{range:'bytes=0-15'}})).status(),206)
- }
+   const denseRes=await guestApi.get(url+'/api/video/dense-frame?id='+uploadId+'&index=0')
+   assert.equal(denseRes.status(),200)
+   assert.equal(denseRes.headers()['content-type'],'image/jpeg')
+   assert.deepEqual(await denseRes.body(),sampleJpgBuf)
+  }
+
+  // Privacy isolation: other visitor sees nothing and gets 403 everywhere (including dense-frame & moderate)
+  {
+   const otherList=await (await otherApi.get(url+'/api/video/list?site=xuedao')).json()
+   assert.deepEqual(otherList,[])
+   assert.equal((await otherApi.get(url+'/api/video/frame?id='+uploadId+'&index=0')).status(),403)
+   assert.equal((await otherApi.get(url+'/api/video/dense-frame?id='+uploadId+'&index=0')).status(),403)
+   assert.equal((await otherApi.get(url+'/api/video/file?id='+uploadId)).status(),403)
+   assert.equal((await otherApi.post(url+'/api/video/withdraw',{data:{uploadId},headers:{origin:url}})).status(),403)
+   assert.equal((await otherApi.post(url+'/api/video/moderate',{data:{uploadId,pinned:true},headers:{origin:url}})).status(),403)
+   assert.equal((await guestApi.post(url+'/api/video/moderate',{data:{uploadId,pinned:true},headers:{origin:url}})).status(),403)
+  }
+
+  // Maintainer (owner) sees contributor video, dense frames, can inspect dense-frame & moderate
+  {
+   const ownerList=await (await ownerApi.get(url+'/api/video/list?site=xuedao')).json()
+   assert.equal(ownerList.length,1)
+   assert.equal(ownerList[0].id,uploadId)
+   assert.equal(ownerList[0].own,false)
+   assert.equal('author' in ownerList[0],false)
+   assert.equal(ownerList[0].nickname,'步行者')
+   assert.equal(ownerList[0].frames.length,2)
+   assert.equal(ownerList[0].processingState,'ready')
+   assert.equal(ownerList[0].denseFrames.length,3)
+   assert.equal(ownerList[0].denseSummary.routeMode,'east_west_roundtrip')
+   assert.equal((await ownerApi.get(url+'/api/video/frame?id='+uploadId+'&index=1')).status(),200)
+   assert.equal((await ownerApi.get(url+'/api/video/dense-frame?id='+uploadId+'&index=2')).status(),200)
+   assert.equal((await ownerApi.get(url+'/api/video/file?id='+uploadId,{headers:{range:'bytes=0-15'}})).status(),206)
+
+   // Moderate: approveForRestore forces pinned=true and refreshes queue/<uploadId>.json
+   const modRes=await ownerApi.post(url+'/api/video/moderate',{data:{uploadId,approvedForRestore:true},headers:{origin:url}})
+   assert.equal(modRes.status(),200,await modRes.text())
+   const modJson=await modRes.json()
+   assert.equal(modJson.pinned,true)
+   assert.equal(modJson.approvedForRestore,true)
+   const qJob=JSON.parse(readFileSync(resolve(dir,'videos','queue',uploadId+'.json'),'utf8'))
+   assert.equal(qJob.approvedForRestore,true)
+   assert.equal(qJob.pinned,true)
+  }
 
  // Rate limit test for anonymous guest (max 2/24h -> 2nd ok, 3rd returns 429)
  {
@@ -462,11 +553,14 @@ try{
   assert.equal(existsSync(resolve(vDir,uploadId+'.bin')),false)
   assert.equal(existsSync(resolve(vDir,uploadId+'-frame-0.jpg')),false)
   assert.equal(existsSync(resolve(vDir,uploadId+'-frame-1.jpg')),false)
+  assert.equal(existsSync(resolve(vDir,'queue',uploadId+'.json')),false)
+  assert.equal(existsSync(resolve(vDir,uploadId+'-dense')),false)
   const indexRaw=readFileSync(resolve(vDir,'index.json'),'utf8')
   assert(!indexRaw.includes('步行者'))
   assert(!indexRaw.includes('从学道街北口向南实拍'))
   assert.equal((await ownerApi.get(url+'/api/video/file?id='+uploadId)).status(),404)
   assert.equal((await ownerApi.get(url+'/api/video/frame?id='+uploadId+'&index=0')).status(),404)
+  assert.equal((await ownerApi.get(url+'/api/video/dense-frame?id='+uploadId+'&index=0')).status(),404)
   assert.equal((await (await ownerApi.get(url+'/api/video/list?site=xuedao')).json()).length,0)
  }
   // QuickTime .mov starting with wide (size=8) + mdat atom end-to-end with multi-chunk append & stale tail truncation
@@ -541,12 +635,26 @@ try{
   assert.equal(lRange.status(),206)
   assert.deepEqual(await lRange.body(),localVideo.subarray(0,256))
   assert.equal((await localApi.get(localUrl+'/api/video/frame?id='+lid+'&index=0')).status(),200)
+  const lDenseDir=resolve(localDir,'videos',lid+'-dense')
+  mkdirSync(lDenseDir,{recursive:true,mode:0o700})
+  writeFileSync(resolve(lDenseDir,'dense-0.jpg'),sampleJpgBuf,{mode:0o600})
+  writeFileSync(resolve(lDenseDir,'manifest.json'),JSON.stringify({
+   version:1,uploadId:lid,videoSha256:sha(localVideo),routeMode:'chronological',width:320,height:180,durationSec:10,sampleFps:1,totalSampled:10,frameCount:1,
+   segments:{front_segment:1},
+   frames:[{index:0,file:'dense-0.jpg',timeSec:2.0,sharpness:300,luma:128,sha256:sha(sampleJpgBuf),bytes:sampleJpgBuf.length,segment:'front_segment',facing:'street',eastToWest:0.2,approxX:75}]
+  }),{mode:0o600})
+  assert.equal((await localApi.get(localUrl+'/api/video/dense-frame?id='+lid+'&index=0')).status(),200)
+  const lMod=await localApi.post(localUrl+'/api/video/moderate',{data:{uploadId:lid,pinned:false},headers:{origin:localUrl}})
+  assert.equal(lMod.status(),200)
+  assert.equal((await lMod.json()).pinned,false)
   const lList=await (await localApi.get(localUrl+'/api/video/list?site=sjtu')).json()
   assert.equal(lList.length,1)
+  assert.equal(lList[0].denseFrames.length,1)
   assert.equal((await localApi.post(localUrl+'/api/video/withdraw',{data:{uploadId:lid},headers:{origin:localUrl}})).status(),200)
   assert.equal((await localApi.get(localUrl+'/api/video/file?id='+lid)).status(),404)
+  assert.equal((await localApi.get(localUrl+'/api/video/dense-frame?id='+lid+'&index=0')).status(),404)
   await localCtx.close()
-  console.log('PASS local server.mjs video endpoints: init/chunk/complete/Range/frame/list/withdraw')
+  console.log('PASS local server.mjs video endpoints: init/chunk/complete/Range/frame/dense-frame/moderate/list/withdraw')
  }
 
  // --- 4. Playwright Browser UI tests (/xuedao 1280x800 + /sjtu 375x812) ---
@@ -609,6 +717,75 @@ try{
  await sjVideo.locator('.videoWithdraw').click()
  await sjVideo.getByText('录像已撤回').waitFor()
  console.log('PASS Playwright UI /sjtu 375x812 mobile: device auto-detect, upload, layout, withdraw')
+
+ // --- 5. Playwright UI: Maintainer moderation, dense keyframes gallery, segment filter & 375px mobile layout ---
+ {
+  const uiMp4=makeSyntheticMp4(64*1024)
+  const uiSha=sha(uiMp4)
+  const uiInit=await otherApi.post(url+'/api/video/init',{
+   data:{site:'xuedao',fileName:'IMG_DENSE_UI.MOV',mimeType:'video/quicktime',totalBytes:uiMp4.length,durationSec:180,device:'iPhone',note:'从东口右侧进入街道在西口调头回到东口',rights:true},
+   headers:{origin:url}
+  })
+  assert.equal(uiInit.status(),200,await uiInit.text())
+  const {uploadId:uiVid}=await uiInit.json()
+  assert.equal((await otherApi.post(url+'/api/video/chunk?id='+uiVid+'&offset=0',{
+   data:uiMp4,
+   headers:{origin:url,'content-type':'application/octet-stream','x-chunk-sha256':uiSha}
+  })).status(),200)
+  assert.equal((await otherApi.post(url+'/api/video/complete',{data:{uploadId:uiVid,sha256:uiSha},headers:{origin:url}})).status(),200)
+  const uiDenseDir=resolve(dir,'videos',uiVid+'-dense')
+  mkdirSync(uiDenseDir,{recursive:true,mode:0o700})
+  const uiDenseFrames=[
+   {index:0,file:'dense-0.jpg',timeSec:15.0,sharpness:410.0,luma:130,sha256:sha(sampleJpgBuf),bytes:sampleJpgBuf.length,segment:'east_to_west_south',facing:'south',eastToWest:0.18,approxX:80.0},
+   {index:1,file:'dense-1.jpg',timeSec:90.0,sharpness:390.0,luma:126,sha256:sha(sampleJpgBuf),bytes:sampleJpgBuf.length,segment:'west_turnaround',facing:'west_intersection',eastToWest:1.0,approxX:-125.0},
+   {index:2,file:'dense-2.jpg',timeSec:155.0,sharpness:430.0,luma:134,sha256:sha(sampleJpgBuf),bytes:sampleJpgBuf.length,segment:'west_to_east_north',facing:'north',eastToWest:0.25,approxX:62.5}
+  ]
+  for(const f of uiDenseFrames)writeFileSync(resolve(uiDenseDir,f.file),sampleJpgBuf,{mode:0o600})
+  writeFileSync(resolve(uiDenseDir,'manifest.json'),JSON.stringify({
+   version:1,uploadId:uiVid,videoSha256:uiSha,routeMode:'east_west_roundtrip',width:320,height:180,durationSec:180,sampleFps:1,totalSampled:180,frameCount:3,
+   segments:{east_to_west_south:1,west_turnaround:1,west_to_east_north:1},
+   frames:uiDenseFrames
+  }),{mode:0o600})
+
+  const ownerPage=await ownerCtx.newPage()
+  await ownerPage.setViewportSize({width:375,height:812})
+  ownerPage.setDefaultTimeout(30000)
+  ownerPage.on('pageerror',e=>uiErrors.push('owner pageerror: '+e.message))
+  ownerPage.on('console',m=>{if(m.type()==='error')uiErrors.push('owner console.error: '+m.text())})
+  ownerPage.on('dialog',d=>d.accept())
+
+  await ownerPage.goto(url+'/xuedao')
+  await ownerPage.waitForSelector('fieldset:not([disabled])')
+  await ownerPage.getByRole('button',{name:'审核',exact:true}).click()
+  const card=ownerPage.locator('.videoArchiveOnly .videoCard').filter({hasText:'IMG_DENSE_UI.MOV'})
+  await card.waitFor()
+  await card.getByText('清晰关键帧 · 3').waitFor()
+
+  // Maintainer pin & approve actions
+  await card.getByRole('button',{name:'保全录像'}).click()
+  await card.getByText('永久保全').waitFor()
+  await card.getByRole('button',{name:'取消保全'}).waitFor()
+  await card.getByRole('button',{name:'采纳并启动复原'}).click()
+  await card.locator('.videoTag.restore').filter({hasText:'已排入复原'}).waitFor()
+
+  // Expand dense keyframes & switch segment filters
+  await card.getByRole('button',{name:'展开清晰关键帧'}).click()
+  await card.locator('.videoDenseThumb').nth(2).waitFor()
+  assert.equal(await card.locator('.videoDenseThumb').count(),3)
+  await card.getByRole('button',{name:'东→西 · 南侧立面'}).click()
+  assert.equal(await card.locator('.videoDenseThumb').count(),1)
+  await card.getByRole('button',{name:'全部区段'}).click()
+  assert.equal(await card.locator('.videoDenseThumb').count(),3)
+
+  // Verify 375px mobile aside has no horizontal overflow with dense gallery + badges + maintainer buttons
+  const ownerOverflow=await ownerPage.locator('aside').evaluate(el=>el.scrollWidth-el.clientWidth)
+  assert(ownerOverflow<=2,'Owner mobile aside horizontal overflow: '+ownerOverflow)
+
+  await card.locator('.videoWithdraw').click()
+  await ownerPage.locator('.videoArchiveOnly').getByText('录像已撤回').waitFor()
+  await ownerPage.close()
+  console.log('PASS Playwright UI owner 375x812: moderate (pin/approve), dense gallery, segment filter, zero overflow')
+ }
 
  assert.deepEqual(uiErrors,[],'Unexpected browser errors: '+JSON.stringify(uiErrors))
  await guestCtx.close()

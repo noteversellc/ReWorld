@@ -1,9 +1,10 @@
 import {useCallback,useEffect,useId,useRef,useState} from 'react'
-import {ChevronDown,ChevronUp,Download,Pause,Play,RefreshCw,Trash2,Video} from 'lucide-react'
+import {ChevronDown,ChevronUp,Download,Layers,Pause,Pin,Play,RefreshCw,Sparkles,Trash2,Video} from 'lucide-react'
 import {Nickname} from './Nickname'
 import {locale,tr} from './locale'
 
 export type VideoSite='xuedao'|'sjtu'
+type ProcessingState='ready'|'processing'|'queued'|'failed'|'none'
 
 interface ExtractedFrame{
  timeSec:number
@@ -13,6 +14,26 @@ interface ExtractedFrame{
 interface VideoFrameMeta{
  index:number
  timeSec:number
+}
+
+interface DenseFrameMeta{
+ index:number
+ timeSec:number
+ sharpness:number
+ segment:string
+ facing:string
+ eastToWest:number
+ approxX:number
+}
+
+interface DenseSummary{
+ routeMode:string
+ width:number
+ height:number
+ durationSec:number
+ totalSampled:number
+ segments:Record<string,number>
+ frameCount:number
 }
 
 interface VideoRecord{
@@ -31,8 +52,13 @@ interface VideoRecord{
  sha256:string
  state:'uploading'|'open'|'withdrawn'
  time:number
+ pinned:boolean
+ approvedForRestore:boolean
  expired:boolean
  frames:VideoFrameMeta[]
+ processingState:ProcessingState
+ denseSummary:DenseSummary|null
+ denseFrames:DenseFrameMeta[]
  own:boolean
 }
 
@@ -217,10 +243,120 @@ function mapError(code:string,status?:number):string{
  return tr('操作未完成')
 }
 
-function isVideoRecord(value:unknown):value is VideoRecord{
- if(!value||typeof value!=='object')return false
+function isProcessingState(value:unknown):value is ProcessingState{
+ return value==='ready'||value==='processing'||value==='queued'||value==='failed'||value==='none'
+}
+
+function parseDenseFrame(value:unknown):DenseFrameMeta|null{
+ if(!value||typeof value!=='object')return null
+ const f=value as Record<string,unknown>
+ if(typeof f.index!=='number'||!Number.isSafeInteger(f.index)||f.index<0)return null
+ return {
+  index:f.index,
+  timeSec:typeof f.timeSec==='number'&&Number.isFinite(f.timeSec)?f.timeSec:0,
+  sharpness:typeof f.sharpness==='number'&&Number.isFinite(f.sharpness)?f.sharpness:0,
+  segment:typeof f.segment==='string'?f.segment:'',
+  facing:typeof f.facing==='string'?f.facing:'',
+  eastToWest:typeof f.eastToWest==='number'&&Number.isFinite(f.eastToWest)?f.eastToWest:0,
+  approxX:typeof f.approxX==='number'&&Number.isFinite(f.approxX)?f.approxX:0
+ }
+}
+
+function parseDenseSummary(value:unknown):DenseSummary|null{
+ if(!value||typeof value!=='object')return null
+ const s=value as Record<string,unknown>
+ const segs:Record<string,number>={}
+ if(s.segments&&typeof s.segments==='object'&&!Array.isArray(s.segments)){
+  for(const [k,v] of Object.entries(s.segments as Record<string,unknown>)){
+   if(typeof v==='number'&&Number.isFinite(v))segs[k]=v
+  }
+ }
+ return {
+  routeMode:typeof s.routeMode==='string'?s.routeMode:'chronological',
+  width:typeof s.width==='number'?s.width:0,
+  height:typeof s.height==='number'?s.height:0,
+  durationSec:typeof s.durationSec==='number'?s.durationSec:0,
+  totalSampled:typeof s.totalSampled==='number'?s.totalSampled:0,
+  segments:segs,
+  frameCount:typeof s.frameCount==='number'?s.frameCount:0
+ }
+}
+
+function parseVideoRecord(value:unknown):VideoRecord|null{
+ if(!value||typeof value!=='object')return null
  const v=value as Record<string,unknown>
- return typeof v.id==='string'&&typeof v.fileName==='string'&&typeof v.totalBytes==='number'&&typeof v.state==='string'
+ if(typeof v.id!=='string'||typeof v.fileName!=='string'||typeof v.totalBytes!=='number')return null
+ if(v.site!=='xuedao'&&v.site!=='sjtu')return null
+ if(v.state!=='uploading'&&v.state!=='open'&&v.state!=='withdrawn')return null
+ const frames:VideoFrameMeta[]=[]
+ if(Array.isArray(v.frames)){
+  for(const f of v.frames){
+   if(f&&typeof f==='object'){
+    const o=f as Record<string,unknown>
+    if(typeof o.index==='number'&&typeof o.timeSec==='number')frames.push({index:o.index,timeSec:o.timeSec})
+   }
+  }
+ }
+ const denseFrames:DenseFrameMeta[]=[]
+ if(Array.isArray(v.denseFrames)){
+  for(const f of v.denseFrames){
+   const parsed=parseDenseFrame(f)
+   if(parsed)denseFrames.push(parsed)
+  }
+ }
+ return {
+  id:v.id,
+  site:v.site,
+  target:typeof v.target==='string'?v.target:'',
+  fileName:v.fileName,
+  totalBytes:v.totalBytes,
+  uploadedBytes:typeof v.uploadedBytes==='number'?v.uploadedBytes:0,
+  durationSec:typeof v.durationSec==='number'?v.durationSec:0,
+  device:typeof v.device==='string'?v.device:'',
+  note:typeof v.note==='string'?v.note:'',
+  nickname:typeof v.nickname==='string'?v.nickname:undefined,
+  year:typeof v.year==='number'?v.year:0,
+  view:typeof v.view==='number'?v.view:0,
+  sha256:typeof v.sha256==='string'?v.sha256:'',
+  state:v.state,
+  time:typeof v.time==='number'?v.time:0,
+  pinned:v.pinned===true,
+  approvedForRestore:v.approvedForRestore===true,
+  expired:v.expired===true,
+  frames,
+  processingState:isProcessingState(v.processingState)?v.processingState:'none',
+  denseSummary:parseDenseSummary(v.denseSummary),
+  denseFrames,
+  own:v.own===true
+ }
+}
+
+function segmentLabel(segment:string):string{
+ switch(segment){
+  case 'east_to_west_south':return tr('东→西 · 南侧立面')
+  case 'west_turnaround':return tr('西口调头区')
+  case 'west_to_east_north':return tr('西→东 · 北侧立面')
+  case 'east_turnaround':return tr('东口调头区')
+  case 'front_segment':return tr('前段')
+  case 'middle_segment':return tr('中段')
+  case 'end_segment':return tr('后段')
+  default:return segment
+ }
+}
+
+function facingLabel(facing:string):string{
+ switch(facing){
+  case 'south':return tr('南')
+  case 'north':return tr('北')
+  case 'west_intersection':return tr('西口')
+  case 'east_intersection':return tr('东口')
+  default:return tr('沿街')
+ }
+}
+
+function formatApproxX(x:number):string{
+ const rounded=Math.round(x)
+ return 'x '+(rounded>0?'+'+rounded:String(rounded))+'m'
 }
 
 export function VideoUpload({site,target='',guest,owner,disabled,year,view,archiveOnly}:VideoUploadProps){
@@ -240,6 +376,9 @@ export function VideoUpload({site,target='',guest,owner,disabled,year,view,archi
  const [status,setStatus]=useState('')
  const [error,setError]=useState('')
  const [playingId,setPlayingId]=useState<string|null>(null)
+ const [denseOpenId,setDenseOpenId]=useState<string|null>(null)
+ const [denseSegById,setDenseSegById]=useState<Record<string,string>>({})
+ const [moderatingId,setModeratingId]=useState<string|null>(null)
 
  const pauseRef=useRef(false)
  const abortRef=useRef<AbortController|null>(null)
@@ -252,7 +391,14 @@ export function VideoUpload({site,target='',guest,owner,disabled,year,view,archi
    const res=await fetch('/api/video/list?site='+encodeURIComponent(site))
    if(!res.ok)return
    const raw:unknown=await res.json()
-   if(Array.isArray(raw))setItems(raw.filter(isVideoRecord))
+   if(Array.isArray(raw)){
+    const next:VideoRecord[]=[]
+    for(const entry of raw){
+     const parsed=parseVideoRecord(entry)
+     if(parsed)next.push(parsed)
+    }
+    setItems(next)
+   }
   }catch{
    // ignore transient list read errors
   }finally{
@@ -261,6 +407,13 @@ export function VideoUpload({site,target='',guest,owner,disabled,year,view,archi
  },[site,isOffline])
 
  useEffect(()=>{refreshList()},[refreshList])
+
+ const hasPendingProcessing=items.some(i=>i.processingState==='queued'||i.processingState==='processing')
+ useEffect(()=>{
+  if(isOffline||!(open||archiveOnly)||!hasPendingProcessing)return
+  const id=window.setInterval(()=>{void refreshList()},4000)
+  return ()=>window.clearInterval(id)
+ },[isOffline,open,archiveOnly,hasPendingProcessing,refreshList])
 
  useEffect(()=>()=>{
   pauseRef.current=true
@@ -487,10 +640,33 @@ export function VideoUpload({site,target='',guest,owner,disabled,year,view,archi
     return
    }
    if(playingId===uploadId)setPlayingId(null)
+   if(denseOpenId===uploadId)setDenseOpenId(null)
    setStatus(tr('录像已撤回'))
    await refreshList()
   }catch{
    setError(tr('操作未完成'))
+  }
+ }
+
+ async function moderateVideo(uploadId:string,patch:{pinned?:boolean,approvedForRestore?:boolean}){
+  setError('');setStatus('')
+  setModeratingId(uploadId)
+  try{
+   const res=await fetch('/api/video/moderate',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({uploadId,...patch})
+   })
+   if(!res.ok){
+    const text=await res.text()
+    setError(mapError(text.trim(),res.status))
+    return
+   }
+   await refreshList()
+  }catch{
+   setError(tr('操作未完成'))
+  }finally{
+   setModeratingId(null)
   }
  }
 
@@ -507,11 +683,30 @@ export function VideoUpload({site,target='',guest,owner,disabled,year,view,archi
   {!items.length?<p className="videoEmpty">{tr('暂无已上传录像')}</p>:
   <div className="videoList">{items.map(item=>{
    const playing=playingId===item.id
+   const denseExpanded=denseOpenId===item.id
    const stateLabel=item.state==='uploading'?tr('上传中'):item.expired?tr('已过期'):tr('已归档')
+   const segments:string[]=[]
+   for(const f of item.denseFrames){
+    if(f.segment&&!segments.includes(f.segment))segments.push(f.segment)
+   }
+   const activeSeg=denseSegById[item.id]||'all'
+   const shownDense=activeSeg==='all'||!segments.includes(activeSeg)
+    ?item.denseFrames
+    :item.denseFrames.filter(f=>f.segment===activeSeg)
    return <article className="videoCard" key={item.id}>
     <div className="row videoCardTop">
      <strong className="videoName">{item.fileName}</strong>
      <span className={'videoTag'+(item.state==='open'&&!item.expired?' ok':'')}>{stateLabel}</span>
+    </div>
+    <div className="videoBadges">
+     {item.pinned&&<span className="videoTag pin">{tr('永久保全')}</span>}
+     {item.approvedForRestore&&<span className="videoTag restore">{tr('已排入复原')}</span>}
+     {item.state==='open'&&!item.expired&&(item.processingState==='queued'||item.processingState==='processing')&&
+      <span className="videoTag pending">{tr('后台抽帧中…')}</span>}
+     {item.state==='open'&&!item.expired&&item.processingState==='ready'&&item.denseFrames.length>0&&
+      <span className="videoTag dense">{tr('清晰关键帧')+' · '+item.denseFrames.length}</span>}
+     {item.state==='open'&&!item.expired&&item.processingState==='failed'&&
+      <span className="videoTag warn">{tr('抽帧未完成')}</span>}
     </div>
     <small className="videoMeta">
      {formatBytes(item.totalBytes)}
@@ -528,11 +723,37 @@ export function VideoUpload({site,target='',guest,owner,disabled,year,view,archi
       <figcaption>{formatDuration(f.timeSec)}</figcaption>
      </figure>)}
     </div>}
+    {denseExpanded&&item.denseFrames.length>0&&!item.expired&&<div className="videoDensePanel">
+     {segments.length>1&&<div className="videoSegFilters" role="group" aria-label={tr('清晰关键帧列表')}>
+      <button type="button" className="videoSegBtn" aria-pressed={activeSeg==='all'||!segments.includes(activeSeg)} onClick={()=>setDenseSegById(prev=>({...prev,[item.id]:'all'}))}>{tr('全部区段')}</button>
+      {segments.map(seg=><button type="button" key={seg} className="videoSegBtn" aria-pressed={activeSeg===seg} onClick={()=>setDenseSegById(prev=>({...prev,[item.id]:seg}))}>{segmentLabel(seg)}</button>)}
+     </div>}
+     <div className="videoDenseGrid" aria-label={tr('清晰关键帧列表')}>
+      {shownDense.map(f=><figure className="videoDenseThumb" key={f.index}>
+       <img src={'/api/video/dense-frame?id='+encodeURIComponent(item.id)+'&index='+f.index} alt={formatDuration(f.timeSec)+' '+facingLabel(f.facing)} loading="lazy"/>
+       <figcaption>
+        <span>{formatDuration(f.timeSec)}</span>
+        <span>{formatApproxX(f.approxX)+' · '+facingLabel(f.facing)}</span>
+       </figcaption>
+      </figure>)}
+     </div>
+    </div>}
     {playing&&item.state==='open'&&!item.expired&&<video className="videoPlayer" controls playsInline preload="metadata" src={'/api/video/file?id='+encodeURIComponent(item.id)}/>}
     <div className="row videoCardActions">
      {item.state==='open'&&!item.expired&&<>
       <button type="button" onClick={()=>setPlayingId(playing?null:item.id)}>{playing?tr('收起播放器'):tr('播放录像')}</button>
+      {item.denseFrames.length>0&&<button type="button" className="videoDenseToggle" aria-expanded={denseExpanded} onClick={()=>setDenseOpenId(denseExpanded?null:item.id)}>
+       <Layers size={13}/> {denseExpanded?tr('收起清晰关键帧'):tr('展开清晰关键帧')}
+      </button>}
       <a className="videoDownload" href={'/api/video/file?id='+encodeURIComponent(item.id)} download={item.fileName}><Download size={13}/> {tr('下载原片')}</a>
+      {owner&&<>
+       <button type="button" className={'videoPinBtn'+(item.pinned?' active':'')} disabled={moderatingId===item.id} aria-pressed={item.pinned} onClick={()=>moderateVideo(item.id,{pinned:!item.pinned})}>
+        <Pin size={13}/> {item.pinned?tr('取消保全'):tr('保全录像')}
+       </button>
+       {site==='xuedao'&&<button type="button" className={'videoRestoreBtn'+(item.approvedForRestore?' active':'')} disabled={moderatingId===item.id} aria-pressed={item.approvedForRestore} onClick={()=>moderateVideo(item.id,{approvedForRestore:!item.approvedForRestore})}>
+        <Sparkles size={13}/> {item.approvedForRestore?tr('已排入复原'):tr('采纳并启动复原')}
+       </button>}
+      </>}
      </>}
      <button type="button" className="videoWithdraw" onClick={()=>withdraw(item.id)}><Trash2 size={13}/> {tr('撤回录像')}</button>
     </div>

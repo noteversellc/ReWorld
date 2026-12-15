@@ -19,6 +19,7 @@ import {createHash,randomBytes} from 'node:crypto'
 export const DEFAULT_CHUNK_BYTES=2*1024*1024
 export const MAX_CHUNK_BYTES=8*1024*1024
 export const MAX_VIDEO_BYTES=1_610_612_736
+export const MAX_DENSE_FRAMES=64
 const MAX_FRAMES=6
 const MAX_FRAME_BYTES=300*1024
 const PART_TTL_MS=24*3600*1000
@@ -31,6 +32,7 @@ const MIME_BY_EXT={'.mp4':'video/mp4','.m4v':'video/mp4','.mov':'video/quicktime
 const ALLOWED_MIME=new Set(['video/mp4','video/quicktime','video/webm'])
 const ID_RE=/^[a-f0-9]{32}$/
 const SHA_RE=/^[a-f0-9]{64}$/i
+const DENSE_FILE_RE=/^dense-\d+\.jpg$/
 
 function cleanText(value,max,allowNewline=false){
  if(value===undefined||value===null)return ''
@@ -84,6 +86,7 @@ function hashFileStream(filePath){
 
 export function videoStore(dir,check,options={}){
  const videosDir=resolve(dir,'videos')
+ const queueDir=resolve(videosDir,'queue')
  const indexFile=resolve(videosDir,'index.json')
  const activeChunks=new Set()
 
@@ -98,9 +101,124 @@ export function videoStore(dir,check,options={}){
   try{chmodSync(videosDir,0o700)}catch{}
  }
 
+ function ensureQueueDir(){
+  ensureDir()
+  if(!existsSync(queueDir))mkdirSync(queueDir,{recursive:true,mode:0o700})
+  try{chmodSync(queueDir,0o700)}catch{}
+ }
+
  const partPath=id=>resolve(videosDir,id+'.part')
  const binPath=id=>resolve(videosDir,id+'.bin')
  const framePath=(id,index)=>resolve(videosDir,id+'-frame-'+index+'.jpg')
+ const queuePath=id=>resolve(queueDir,id+'.json')
+ const denseDir=id=>resolve(videosDir,id+'-dense')
+ const denseManifestPath=id=>resolve(denseDir(id),'manifest.json')
+ const denseStatusPath=id=>resolve(denseDir(id),'status.json')
+
+ function writeQueueJob(item,extra={}){
+  ensureQueueDir()
+  const dest=queuePath(item.id)
+  const tmp=dest+'.tmp'
+  const payload={
+   uploadId:item.id,
+   site:item.site,
+   fileName:item.fileName,
+   sha256:item.sha256||'',
+   note:item.note||'',
+   device:item.device||'',
+   year:item.year||0,
+   view:item.view||0,
+   time:item.time||item.created||Date.now(),
+   pinned:!!item.pinned,
+   approvedForRestore:!!item.approvedForRestore,
+   reextract:!!extra.reextract,
+   queuedAt:Date.now()
+  }
+  writeFileSync(tmp,JSON.stringify(payload),{mode:0o600})
+  try{chmodSync(tmp,0o600)}catch{}
+  renameSync(tmp,dest)
+ }
+
+ function readDenseInfo(id){
+  let manifest=null
+  const mPath=denseManifestPath(id)
+  if(existsSync(mPath)){
+   try{
+    const parsed=JSON.parse(readFileSync(mPath,'utf8'))
+    if(parsed&&typeof parsed==='object'&&Array.isArray(parsed.frames))manifest=parsed
+   }catch{}
+  }
+  let statusObj=null
+  const sPath=denseStatusPath(id)
+  if(existsSync(sPath)){
+   try{
+    const parsed=JSON.parse(readFileSync(sPath,'utf8'))
+    if(parsed&&typeof parsed==='object')statusObj=parsed
+   }catch{}
+  }
+  const denseFrames=manifest
+   ?manifest.frames
+    .filter(f=>f&&typeof f==='object'&&typeof f.file==='string'&&DENSE_FILE_RE.test(f.file)&&Number.isSafeInteger(f.index)&&f.index>=0&&f.index<MAX_DENSE_FRAMES)
+    .slice(0,MAX_DENSE_FRAMES)
+    .map(({index,timeSec,sharpness,segment,facing,eastToWest,approxX})=>({
+     index,
+     timeSec:Number.isFinite(Number(timeSec))?Number(timeSec):0,
+     sharpness:Number.isFinite(Number(sharpness))?Number(sharpness):0,
+     segment:typeof segment==='string'?segment:'',
+     facing:typeof facing==='string'?facing:'',
+     eastToWest:Number.isFinite(Number(eastToWest))?Number(eastToWest):0,
+     approxX:Number.isFinite(Number(approxX))?Number(approxX):0
+    }))
+   :[]
+  const denseSummary=manifest&&denseFrames.length
+   ?{
+    routeMode:typeof manifest.routeMode==='string'?manifest.routeMode:'chronological',
+    width:Number(manifest.width)||0,
+    height:Number(manifest.height)||0,
+    durationSec:Number(manifest.durationSec)||0,
+    totalSampled:Number(manifest.totalSampled)||0,
+    segments:manifest.segments&&typeof manifest.segments==='object'&&!Array.isArray(manifest.segments)?manifest.segments:{},
+    frameCount:denseFrames.length
+   }
+   :null
+  let processingState='none'
+  if(statusObj?.state==='processing')processingState='processing'
+  else if(denseSummary)processingState='ready'
+  else if(statusObj?.state==='failed')processingState='failed'
+  else if(existsSync(queuePath(id)))processingState='queued'
+  return {processingState,denseSummary,denseFrames}
+ }
+
+ function formatItem(i,ctx,now){
+  const pinned=!!i.pinned
+  const expired=i.state==='open'&&!pinned&&(!!i.expired||now-(i.time||i.created||0)>=RETENTION_MS)
+  const dense=i.state==='open'&&!expired?readDenseInfo(i.id):{processingState:'none',denseSummary:null,denseFrames:[]}
+  return {
+   id:i.id,
+   site:i.site,
+   target:i.target||'',
+   fileName:i.fileName,
+   totalBytes:i.totalBytes,
+   uploadedBytes:i.uploadedBytes||0,
+   durationSec:i.durationSec||0,
+   device:i.device||'',
+   note:i.note||'',
+   nickname:i.nickname,
+   year:i.year||0,
+   view:i.view||0,
+   sha256:i.sha256||'',
+   state:i.state,
+   time:i.time||i.created||0,
+   pinned,
+   approvedForRestore:!!i.approvedForRestore,
+   expired,
+   frames:Array.isArray(i.frames)?i.frames.map(({index,timeSec})=>({index,timeSec})):[],
+   processingState:dense.processingState,
+   denseSummary:dense.denseSummary,
+   denseFrames:dense.denseFrames,
+   own:i.author===ctx.me
+  }
+ }
 
  function readIndex(){
   if(!existsSync(indexFile))return {items:[]}
@@ -124,6 +242,8 @@ export function videoStore(dir,check,options={}){
   rmSync(partPath(id),{force:true})
   rmSync(binPath(id),{force:true})
   for(let i=0;i<MAX_FRAMES;i++)rmSync(framePath(id,i),{force:true})
+  rmSync(queuePath(id),{force:true})
+  rmSync(denseDir(id),{recursive:true,force:true})
  }
 
  function clean(now=Date.now()){
@@ -141,8 +261,8 @@ export function videoStore(dir,check,options={}){
      changed=true;purgedParts++
      continue
     }
-   }else if(item.state==='open'&&now-(item.time||item.created||0)>=RETENTION_MS){
-    if(existsSync(binPath(item.id))||item.frames?.length){
+   }else if(item.state==='open'&&!item.pinned&&now-(item.time||item.created||0)>=RETENTION_MS){
+    if(existsSync(binPath(item.id))||item.frames?.length||existsSync(denseDir(item.id))||existsSync(queuePath(item.id))){
      removeMediaFiles(item.id)
      item.frames=[]
      item.frameBytes=0
@@ -178,7 +298,7 @@ export function videoStore(dir,check,options={}){
   for(const item of db.items){
    if(item.id===excludeId||item.state==='withdrawn')continue
    if(item.state==='open'){
-    if(now-(item.time||item.created||0)<RETENTION_MS){
+    if(item.pinned||now-(item.time||item.created||0)<RETENTION_MS){
      total+=(item.totalBytes||0)+(item.frameBytes||0)
     }
    }else if(item.state==='uploading'){
@@ -470,10 +590,42 @@ export function videoStore(dir,check,options={}){
   fresh.sha256=computedSha
   fresh.frames=parsedFrames.map((f,index)=>({index,timeSec:f.timeSec}))
   fresh.frameBytes=frameBytes
+  fresh.pinned=!!ctx.owner
+  fresh.approvedForRestore=!!(ctx.owner&&fresh.site==='xuedao')
   fresh.time=now
   fresh.updated=now
   saveIndex(freshDb)
-  return {id:uploadId,sha256:computedSha,totalBytes:fresh.totalBytes,frameCount:fresh.frames.length}
+  writeQueueJob(fresh)
+  return {id:uploadId,sha256:computedSha,totalBytes:fresh.totalBytes,frameCount:fresh.frames.length,pinned:fresh.pinned,approvedForRestore:fresh.approvedForRestore}
+ }
+
+ function moderate(ctx,data){
+  check(ctx.owner===true,'denied',403)
+  check(data&&typeof data==='object','invalid',400)
+  const uploadId=typeof data.uploadId==='string'?data.uploadId:''
+  check(ID_RE.test(uploadId),'invalid',400)
+  const db=readIndex()
+  const item=db.items.find(i=>i.id===uploadId)
+  check(item,'missing',404)
+  check(item.state==='open'&&existsSync(binPath(uploadId)),'invalid',409)
+  if(typeof data.pinned==='boolean'){
+   item.pinned=data.pinned
+  }
+  if(typeof data.approvedForRestore==='boolean'){
+   if(data.approvedForRestore===false){
+    item.approvedForRestore=false
+   }else if(item.site==='xuedao'){
+    item.approvedForRestore=true
+    item.pinned=true
+   }
+  }
+  const now=Date.now()
+  item.updated=now
+  saveIndex(db)
+  if(data.reextract===true||data.approvedForRestore===true||!existsSync(denseManifestPath(uploadId))){
+   writeQueueJob(item,{reextract:data.reextract===true})
+  }
+  return formatItem(item,ctx,now)
  }
 
  function withdraw(ctx,data){
@@ -489,6 +641,8 @@ export function videoStore(dir,check,options={}){
   delete item.nickname
   item.frames=[]
   item.frameBytes=0
+  item.pinned=false
+  item.approvedForRestore=false
   item.state='withdrawn'
   item.updated=Date.now()
   saveIndex(db)
@@ -503,26 +657,7 @@ export function videoStore(dir,check,options={}){
   return db.items
    .filter(i=>i.site===site&&i.state!=='withdrawn'&&(ctx.owner||i.author===ctx.me))
    .sort((a,b)=>(b.time||b.created||0)-(a.time||a.created||0))
-   .map(i=>({
-    id:i.id,
-    site:i.site,
-    target:i.target||'',
-    fileName:i.fileName,
-    totalBytes:i.totalBytes,
-    uploadedBytes:i.uploadedBytes||0,
-    durationSec:i.durationSec||0,
-    device:i.device||'',
-    note:i.note||'',
-    nickname:i.nickname,
-    year:i.year||0,
-    view:i.view||0,
-    sha256:i.sha256||'',
-    state:i.state,
-    time:i.time||i.created||0,
-    expired:i.state==='open'&&(!!i.expired||now-(i.time||i.created||0)>=RETENTION_MS),
-    frames:Array.isArray(i.frames)?i.frames.map(({index,timeSec})=>({index,timeSec})):[],
-    own:i.author===ctx.me
-   }))
+   .map(i=>formatItem(i,ctx,now))
  }
 
  function frame(ctx,query){
@@ -535,8 +670,32 @@ export function videoStore(dir,check,options={}){
   check(item,'missing',404)
   check(ctx.owner||item.author===ctx.me,'denied',403)
   const now=Date.now()
-  check(item.state==='open'&&now-(item.time||item.created||0)<RETENTION_MS,'missing',404)
+  check(item.state==='open'&&(item.pinned||now-(item.time||item.created||0)<RETENTION_MS),'missing',404)
   const fp=framePath(uploadId,index)
+  check(existsSync(fp),'missing',404)
+  return readFileSync(fp)
+ }
+
+ function denseFrame(ctx,query){
+  const uploadId=query.get('id')||''
+  const indexRaw=query.get('index')
+  check(ID_RE.test(uploadId)&&indexRaw!==null&&/^\d+$/.test(indexRaw),'invalid',400)
+  const index=Number(indexRaw)
+  check(Number.isSafeInteger(index)&&index>=0&&index<MAX_DENSE_FRAMES,'invalid',400)
+  const db=readIndex()
+  const item=db.items.find(i=>i.id===uploadId)
+  check(item,'missing',404)
+  check(ctx.owner||item.author===ctx.me,'denied',403)
+  const now=Date.now()
+  check(item.state==='open'&&(item.pinned||now-(item.time||item.created||0)<RETENTION_MS),'missing',404)
+  const mPath=denseManifestPath(uploadId)
+  check(existsSync(mPath),'missing',404)
+  let manifest=null
+  try{manifest=JSON.parse(readFileSync(mPath,'utf8'))}catch{}
+  check(manifest&&Array.isArray(manifest.frames),'missing',404)
+  const entry=manifest.frames.find(f=>f&&f.index===index&&typeof f.file==='string'&&DENSE_FILE_RE.test(f.file))
+  check(entry,'missing',404)
+  const fp=resolve(denseDir(uploadId),entry.file)
   check(existsSync(fp),'missing',404)
   return readFileSync(fp)
  }
@@ -549,7 +708,7 @@ export function videoStore(dir,check,options={}){
   check(item,'missing',404)
   check(ctx.owner||item.author===ctx.me,'denied',403)
   const now=Date.now()
-  check(item.state==='open'&&now-(item.time||item.created||0)<RETENTION_MS,'missing',404)
+  check(item.state==='open'&&(item.pinned||now-(item.time||item.created||0)<RETENTION_MS),'missing',404)
   const file=binPath(uploadId)
   check(existsSync(file),'missing',404)
   const size=statSync(file).size
@@ -602,5 +761,5 @@ export function videoStore(dir,check,options={}){
   stream.pipe(res)
  }
 
- return {init,chunk,complete,withdraw,list,frame,serveFile,clean}
+ return {init,chunk,complete,moderate,withdraw,list,frame,denseFrame,serveFile,clean}
 }
