@@ -146,8 +146,55 @@ def street_detail():
         for j in [-1,1]:
             box('support',x+.38*nx+j*1.24*cos(a),z+.38*nz+j*1.24*sin(a),2.82,.05,.86,.09,'#414540',a)
 
+def frontage(x1,z1,x2,z2,depth):
+    length=hypot(x2-x1,z2-z1)
+    if not 1<=length<=300:raise ValueError('frontage length')
+    u,v=(x2-x1)/length,(z2-z1)/length
+    nx,nz=-v,u
+    if (.549*(x1+x2)-.836*(z1+z2))*(.549*nx-.836*nz)>0:
+        nx,nz=-nx,-nz
+    # Cover the full projection with overlapping disks, leaving 4 cm at the roof edge.
+    steps=math.ceil(length/.2)
+    radius=hypot(length/(2*steps),depth/2)
+    for i in range(steps):
+        t=(i+.5)*length/steps
+        if not clear_site(x1+t*u+nx*(.04+depth/2),z1+t*v+nz*(.04+depth/2),radius):
+            return length,None
+    def place(part,t,y,width,d,h,color,offset):
+        box(part,x1+t*u+nx*offset,z1+t*v+nz*offset,y,width,d,h,color,atan2(v,u))
+    return length,place
+
+def shopfront(x1,z1,x2,z2,bays=2,height=3.5,frame='#3d474a',panel='#5b5349',awning='#4c5855',glass='#344c53'):
+    length,place=frontage(x1,z1,x2,z2,1.12 if awning else .32)
+    if not place:return False
+    if not 1<=bays<=length/.6 or height<2:raise ValueError('shopfront size')
+    pitch=(length-.16)/bays
+    for i in range(bays+1):
+        place('shopPosts',.08+i*pitch,(height-.48)/2,.16,.28,height-.48,frame,.18)
+        if i<bays:
+            place('shopGlass',.08+(i+.5)*pitch,(height-.48)/2,pitch-.16,.08,height-.48,glass,.09)
+    place('shopPanel',length/2,height-.24,length,.30,.48,panel,.19)
+    if awning:place('shopAwning',length/2,height-.54,length,1.12,.12,awning,.60)
+    return True
+
+def courtyard_wall(x1,z1,x2,z2,height=2.6,gate=True,wall='#cfc8bb',trim='#69635a'):
+    length,place=frontage(x1,z1,x2,z2,.52)
+    if not place:return False
+    if height<.5 or (gate and length<3):raise ValueError('wall size')
+    spans=[(0,length)]
+    if gate:
+        span=(length-min(4,length*.5))/2
+        spans=[(0,span-.48),(length-span+.48,length)]
+        for t in (span-.24,length-span+.24):
+            place('gatePiers',t,height/2+.12,.48,.52,height+.24,wall,.30)
+            place('pierCaps',t,height+.31,.48,.52,.14,trim,.30)
+    for start,end in spans:
+        place('courtyardWall',(start+end)/2,height/2,end-start,.28,height,wall,.30)
+        place('wallCap',(start+end)/2,height+.06,end-start,.38,.12,trim,.30)
+    return True
+
 def compile_edit(code):
-    allowed=dict(avenue=avenue,street_detail=street_detail,clear_site=clear_site,tint=tint,box=box,strip=strip,tree=tree,edges=edges,facade=facade,raise_near=raise_near,pi=pi,sin=sin,cos=cos,hypot=hypot,atan2=atan2,range=range,abs=abs,min=min,max=max,len=len,round=round,int=int,enumerate=enumerate,zip=zip)
+    allowed=dict(shopfront=shopfront,courtyard_wall=courtyard_wall,avenue=avenue,street_detail=street_detail,clear_site=clear_site,tint=tint,box=box,strip=strip,tree=tree,edges=edges,facade=facade,raise_near=raise_near,pi=pi,sin=sin,cos=cos,hypot=hypot,atan2=atan2,range=range,abs=abs,min=min,max=max,len=len,round=round,int=int,enumerate=enumerate,zip=zip)
     if len(code)>24000:raise ValueError('code length')
     program=ast.parse(code)
     for n in ast.walk(program):
