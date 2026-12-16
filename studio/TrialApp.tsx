@@ -10,7 +10,7 @@ import {Camera,ChevronLeft,Download,RotateCcw,MapPin} from 'lucide-react'
 import {useLanguage} from './Language'
 import {tr,locale,setLocale} from './locale'
 import {Dictate} from './Voice'
-import {stage,overview} from './trialScene'
+import {stage,overview,type StageMode} from './trialScene'
 import {source,site,obstacle,initial,targets,validShape,type Part,type Shape,type Trial,type RecordItem} from './trial'
 import {download} from './viewer'
 import assets from '../model/assets.json'
@@ -22,6 +22,10 @@ const query=new URLSearchParams(location.search)
 const queryAstraAsset=query.get('astraAsset')
 const manifestAstraAsset=(assets as Record<string,{sha256?:string}>)['public/xuedao-astra.glb.gz']?.sha256||''
 const astraAsset=queryAstraAsset&&/^[a-f0-9]{64}$/.test(queryAstraAsset)?queryAstraAsset:manifestAstraAsset
+const queryPhotoAsset=query.get('photoAsset')
+const manifestPhotoAsset=(assets as Record<string,{sha256?:string}>)['public/xuedao-photo.glb.gz']?.sha256||''
+const photoAsset=queryPhotoAsset&&/^[a-f0-9]{64}$/.test(queryPhotoAsset)?queryPhotoAsset:manifestPhotoAsset
+type ViewMode=StageMode
 const blank:Trial={versions:[{id:0,time:0,shape:initial}],items:[],owner:false}
 const messages:Record<string,string>={login:'请重新登录',invalid:'请检查资料及图片大小',target:'底图或对象已变化，暂停合并',year:'年代不同或未知，仅留作线索',proof:'请补充照片与拍摄方向',conflict:'同一部位已有修改，请对照新版重新提交',refresh:'版本已更新，请刷新',self:'不能审核自己的修改',denied:'请检查邀请码或权限',limit:'请稍后再试',duplicate:'已收到相同资料',note:'仅作线索，不改变模型'}
 const shots=['正面','侧面','屋顶','背面','全景']
@@ -47,12 +51,19 @@ function App(){
 }
 function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean,remote?:boolean,language:ReturnType<typeof useLanguage>}){
  const canvas=useRef<HTMLCanvasElement>(null),scene=useRef<Awaited<ReturnType<typeof stage>>>()
- const data=useRef<ArrayBuffer>(),astraBytes=useRef<ArrayBuffer>(),loadedSnapshot=useRef(false),key='xd.v1.'+source+'.'+identity
+ const data=useRef<ArrayBuffer>(),astraBytes=useRef<ArrayBuffer>(),photoBytes=useRef<ArrayBuffer>(),loadedSnapshot=useRef(false),key='xd.v1.'+source+'.'+identity
  const [trial,set]=useState<Trial>(blank),[ready,init]=useState(false),[busy,wait]=useState(false)
  const [draft,change]=useState<Shape>(initial),[base,bind]=useState(0),[part,select]=useState<Part>('door')
  const [collapsed,collapse]=useState(false)
  const [walking,walk]=useState(false)
- const [astraMode,setAstraMode]=useState(()=>!standalone&&Boolean(astraAsset)&&query.get('mode')==='astra')
+ const [viewMode,setViewMode]=useState<ViewMode>(()=>{
+  if(standalone)return 'base'
+  const requested=query.get('mode')
+  if(requested==='photo'&&photoAsset)return 'photo'
+  if(requested==='astra'&&astraAsset)return 'astra'
+  return 'base'
+ })
+ const customMode=viewMode!=='base'
  const [shot,look]=useState(overview),[before,compare]=useState(false),[tab,open]=useState(0)
  const [nickname,setNickname]=useState('')
  const [image,photo]=useState(''),[note,write]=useState(''),[year,date]=useState(''),[view,direction]=useState(0),[rights,allow]=useState(false)
@@ -62,21 +73,21 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
  const active=tab===1&&item?{...head.shape,[item.part]:item.value}:tab===2?trial.versions[version??head.id]?.shape??head.shape:draft
  const shown=before?(tab===0?origin:head).shape:active
  const {handlers,cancel}=useSceneTaps((x,y)=>{
-  if(collapsed||walking||busy||astraMode||tab!==0||note.trim()||image)return
+  if(collapsed||walking||busy||customMode||tab!==0||note.trim()||image)return
   const next=scene.current?.partAt(x,y)
   if(next)switchPart(next)
  },(x,y)=>scene.current?.zoomAt(x,y))
- useEffect(()=>cancel,[cancel,collapsed,walking,busy,astraMode,tab,shot,note,image])
+ useEffect(()=>cancel,[cancel,collapsed,walking,busy,customMode,tab,shot,note,image])
  function switchPart(p:Part){camera(p==='roof'?2:0);select(p);open(0);compare(false);tell('')}
  function camera(i:number){scene.current?.movement.stop();look(i);scene.current?.go(i)}
  useEffect(()=>{
   if(standalone)return
   const next=new URL(location.href)
-  if(astraMode)next.searchParams.set('mode','astra')
-  else next.searchParams.delete('mode')
+  if(viewMode==='base')next.searchParams.delete('mode')
+  else next.searchParams.set('mode',viewMode)
   const url=next.pathname+next.search+next.hash
   if(url!==location.pathname+location.search+location.hash)history.replaceState(null,'',url)
- },[astraMode])
+ },[viewMode])
  useEffect(()=>{
   let gone=false
   scene.current?.movement.stop()
@@ -89,16 +100,16 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
    data.current=bytes
    return bytes
   }
-  async function loadAstraBytes(){
-   if(astraBytes.current)return astraBytes.current
-   if(!astraAsset)throw Error('target')
-   const r=await fetch('/assets/'+astraAsset)
+  async function loadAssetBytes(hash:string,cache:{current:ArrayBuffer|undefined}){
+   if(cache.current)return cache.current
+   if(!hash)throw Error('target')
+   const r=await fetch('/assets/'+hash)
    if(!r.ok)throw Error('target')
    const raw=await r.arrayBuffer()
    const header=new Uint8Array(raw,0,Math.min(4,raw.byteLength))
    const isGlb=header.length===4&&header[0]===0x67&&header[1]===0x6c&&header[2]===0x54&&header[3]===0x46
    const glb=isGlb?raw:await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-   astraBytes.current=glb
+   cache.current=glb
    return glb
   }
   async function start(){
@@ -122,15 +133,19 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
      }catch{}
     }
    }
-   const activeBytes=astraMode?await loadAstraBytes():await loadBaseBytes()
+   const activeBytes=viewMode==='photo'
+    ?await loadAssetBytes(photoAsset,photoBytes)
+    :viewMode==='astra'
+     ?await loadAssetBytes(astraAsset,astraBytes)
+     :await loadBaseBytes()
    if(gone)return
-   const controller=await stage(canvas.current!,activeBytes,walk,{astra:astraMode})
+   const controller=await stage(canvas.current!,activeBytes,walk,{variant:viewMode})
    if(gone){controller.dispose();return}
    if(snapshot&&initialShape!==undefined&&initialId!==undefined){
     loadedSnapshot.current=true
     set(snapshot);bind(initialId);change(initialShape)
    }
-   if(astraMode){
+   if(viewMode!=='base'){
     look(0);controller.go(0)
    }else{
     const requested=Number(new URLSearchParams(location.search).get('review'))
@@ -143,11 +158,11 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
   start().catch(e=>{
    if(gone)return
    tell(failure(e))
-   if(astraMode)setAstraMode(false)
+   if(viewMode!=='base')setViewMode('base')
   })
   return ()=>{gone=true;scene.current?.dispose();scene.current=undefined}
- },[astraMode])
- useEffect(()=>{if(ready)scene.current?.update(shown)},[ready,astraMode,shown.door,shown.roof])
+ },[viewMode])
+ useEffect(()=>{if(ready)scene.current?.update(shown)},[ready,viewMode,shown.door,shown.roof])
  async function run(fn:()=>Promise<void>){
   wait(true);tell('')
   try{await fn()}catch(e){tell(failure(e))}finally{wait(false)}
@@ -186,7 +201,7 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
  }
  const problem=item?obstacle(item,trial.versions):''
  const status=(i:RecordItem)=>tr(({open:'待审核',accepted:'试验版已采用',withdrawn:'已撤回',returned:'已退回'})[i.state])
- const downloads=<div className="xdOptions"><button type="button" onClick={()=>run(async()=>{if(astraMode){await scene.current!.exportModel();return}scene.current!.update(draft);try{await scene.current!.exportModel()}finally{scene.current!.update(shown)}})}><Download size={14}/> GLB</button>
+ const downloads=<div className="xdOptions"><button type="button" onClick={()=>run(async()=>{if(customMode){await scene.current!.exportModel();return}scene.current!.update(draft);try{await scene.current!.exportModel()}finally{scene.current!.update(shown)}})}><Download size={14}/> GLB</button>
  {!remote&&!standalone&&<button type="button" onClick={()=>run(offline)}>{tr('下载离线版 HTML ↓')}</button>}</div>
  return <>
  <header className={remote?'publicBar':'xdBar'}>
@@ -198,26 +213,27 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
  </header>
  <SceneView className="xdView" panel="xdPanel" collapsed={collapsed} collapse={collapse} ready={ready}
   overview={()=>camera(overview)} selected={shot===overview} walking={walking} movement={()=>scene.current?.movement}
-  shortcuts={[0,1,3].map(i=><button key={i} type="button" disabled={!ready} aria-pressed={i===shot} onClick={()=>camera(i)}>{tr(astraMode?astraShots[i]:shots[i])}</button>)}>
+  shortcuts={[0,1,3].map(i=><button key={i} type="button" disabled={!ready} aria-pressed={i===shot} onClick={()=>camera(i)}>{tr(customMode?astraShots[i]:shots[i])}</button>)}>
  <canvas {...handlers} ref={canvas} aria-label={tr('学道街共建试点')}/>
- <div className="xdBadge">{astraMode?<><MapPin size={14} aria-hidden="true"/> {tr('学道街')}　·　{tr('6.3 Astra 录像复原验证版（待实景验收）')}</>:<><MapPin size={14} aria-hidden="true"/> {shot===overview?tr('学道街'):'XD-A01'}　·　{tr('估算模型，待实景核对')}</>}</div>
+ <div className="xdBadge">{viewMode==='photo'?<><MapPin size={14} aria-hidden="true"/> {tr('学道街')}　·　{tr('COLMAP + 实景贴图实验版（待补盲区）')}</>:viewMode==='astra'?<><MapPin size={14} aria-hidden="true"/> {tr('学道街')}　·　{tr('6.3 Astra 录像复原验证版（待实景验收）')}</>:<><MapPin size={14} aria-hidden="true"/> {shot===overview?tr('学道街'):'XD-A01'}　·　{tr('估算模型，待实景核对')}</>}</div>
  <div className="xdCompare">
-  {!standalone&&Boolean(astraAsset)&&<button type="button" aria-pressed={astraMode} disabled={!ready||busy} onClick={()=>{scene.current?.movement.stop();if(!astraMode)open(0);tell('');setAstraMode(v=>!v)}}>{tr('6.3 Astra 录像复原')}</button>}
-  {!astraMode&&<button type="button" aria-pressed={before} onClick={()=>compare(!before)}>{before?tr('查看修改'):tr('对照原版')}</button>}
+  {!standalone&&Boolean(photoAsset)&&<button type="button" aria-pressed={viewMode==='photo'} disabled={!ready||busy} onClick={()=>{scene.current?.movement.stop();if(viewMode!=='photo'){open(0);tell('')};setViewMode(m=>m==='photo'?'base':'photo')}}>{tr('实景贴图重建')}</button>}
+  {!standalone&&Boolean(astraAsset)&&<button type="button" aria-pressed={viewMode==='astra'} disabled={!ready||busy} onClick={()=>{scene.current?.movement.stop();if(viewMode!=='astra'){open(0);tell('')};setViewMode(m=>m==='astra'?'base':'astra')}}>{tr('6.3 Astra 录像复原')}</button>}
+  {viewMode==='base'&&<button type="button" aria-pressed={before} onClick={()=>compare(!before)}>{before?tr('查看修改'):tr('对照原版')}</button>}
  </div>
  <a className="xdCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenFreeMap © OpenMapTiles · © OpenStreetMap · ODbL</a>
  </SceneView>
  <aside className="xdPanel" hidden={collapsed} id="xdPanel">
  <SceneHeading context={<>CHENGDU　/　{standalone?tr('离线编辑'):trial.owner?tr('维护者'):guest?tr('访客'):tr('贡献者')}</>}
-  title={tr('学道街')+(!astraMode&&shot!==overview?' · A01':'')} version={'v'+head.id}/>
+  title={tr('学道街')+(!customMode&&shot!==overview?' · A01':'')} version={'v'+head.id}/>
  {!standalone&&<nav>{['随手纠错',trial.owner?'审核':'我的提案','版本'].map((k,i)=><button key={i} aria-pressed={i===tab} onClick={()=>{open(i);tell('');compare(false);if(i)run(()=>sync())}}>{tr(k)}</button>)}</nav>}
  {notice&&<p className="xdNote" role="status">{notice}</p>}
  {!ready&&!notice&&<p>{tr('正在打开工作台…')}</p>}
  <fieldset disabled={busy||!ready}>
- {tab===0&&astraMode?<>
+ {tab===0&&customMode?<>
   <div className="xdAstraCard">
-   <p>{tr('基于 8 分钟实拍录像（47 帧）与底图轮廓由 GPT-6.3 Astra 重建。点击底部“进入漫游”可沿街步行，并对照下方清晰关键帧。')}</p>
-   <button type="button" onClick={()=>{scene.current?.movement.stop();setAstraMode(false)}}>{tr('切回初始底图纠错')}</button>
+   <p>{tr(viewMode==='photo'?'基于 8 分钟 1080p 原片经 COLMAP 位姿解算与多帧立面正射拼接贴图生成。点击底部“进入漫游”可沿街步行，也可在右上角切换对比 6.3 Astra 纯几何版与初始底图。':'基于 8 分钟实拍录像（47 帧）与底图轮廓由 GPT-6.3 Astra 重建。点击底部“进入漫游”可沿街步行，并对照下方清晰关键帧。')}</p>
+   <button type="button" onClick={()=>{scene.current?.movement.stop();setViewMode('base')}}>{tr('切回初始底图纠错')}</button>
   </div>
   {downloads}
   {!standalone&&<VideoUpload site="xuedao" target={targets[part]} guest={guest} owner={trial.owner} disabled={busy} year={Number(year)||0} view={view}/>}
