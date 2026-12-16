@@ -102,9 +102,9 @@
 
 优先补拍低车流时的底层正面、相邻两向斜视、不同高度的上层和转角背面，保留跨段连续重叠并量取控制距离。复核招牌年代、街角位置、屋顶及人车隐私后再评估公开发布。按 [照片级复原验收](photorealism.md) 保留待修复状态。
 
-## 复现
+## VST-151 复现
 
-从当前工作树根目录运行，依赖指定虚拟环境、本机 Chrome、项目已有 Node 依赖和上述私有输入。
+以下命令适用于 VST-151 版本（`6424c52`），依赖指定虚拟环境、本机 Chrome、项目已有 Node 依赖和上述私有输入。当前分支的同名模型脚本已切换到下文的 VST-152。
 
 ```sh
 export PATH="/Users/mac/.nvm/versions/node/v22.22.0/bin:$PATH"
@@ -115,3 +115,50 @@ npm run assets:check
 ```
 
 存在 sparse 二进制模型时重读生成诊断，内参不变时复用 motion.json。全量重算应先另存原有输出，使用空的 v151-colmap 和 v151-photo-atlases 目录。全新 SfM 的并发顺序、注册数和标定可能变化。本次重复性结论只适用于固定解算和图集。提交范围限三个脚本、资产清单与本文，压缩包按仓库规则留在本地。
+
+## VST-152
+
+2026-12-16 · 基线 `6424c52` · Track A · `model/vst-152-xuedao-astra-signage`
+
+- [x] VST-152.A1　“Route 1 (Astra 3D Architecture + High-DPI Clean Signage, Cultural Wall & Material Refinement)”　按核实清单制作三张图集，遮挡处用无字门楣。
+- [x] VST-152.A2　“Replace the VST-151 flat video-collage public/xuedao-photo.glb.gz”　恢复三维建筑、道路和不透明树冠，检查拼缝、残影、压字、材质断层、西口高楼与出生视野。
+- [x] VST-152.A3　回读、通行、方向、重复构建、11 视角复核及清单校验通过。提交范围限本分支五个文件，压缩包和审阅图留在本地。未合并、未部署。
+- [ ] VST-152.A4　实景验收仍需补拍和测量。沿用工作台整盘意见与局部纠错入口，按资产哈希记录原话、位置、原图和同视角对比。Track A 不改入口，未验证 Track B 的模式切换或真机体验。
+
+### 证据与建模范围
+
+对照上文 VST-151 的七张沿街缩览和同一视频的高清帧。去程核对南侧拱窗与招牌（f-0075、0096）、文化墙与住宅（0148）、西口市场（0227），返程核对北面院门及柱廊（0360、0371）和南院玻璃筒（0443）。沿街顺序及文字按本次核实清单，拍摄年代仍待查。门面宽度、进深、树位、徽标细节、字形、浮雕和公告画均为近似或重绘，未推断遮挡处店名。`jinlong` 只保存在图集，指定八间店的序列没有给它分配门面。
+
+沿用 Astra 坐标、地台、街道、人行道、窗体、屋顶和设备。南侧观察者右手指向 −u，北侧指向 +u，西口转向后指向北。每个纹理四边形独占四个顶点。普通店面板前沿在 y − 0.428 m，压边在字区外，横梁中心高 4.30 m。酒店三间门头随雨篷前移。青石桥市场转角半径 4.5 m，弧形玻璃上八段连续映射一条金字牌。后排塔楼保留 15 层，楼体高 55.32 m。停车按八个指定纵坐标分配到两侧路缘，避免西口车顶占据画面。
+
+[本地图集目录](file:///Volumes/ExtDisk/Projects/ReWorld/output/v152-signage-atlases/) 包含南北各 2048×2048 和文化墙 2048×1024 的三张 JPEG，合计 55 个图块，含两种东西箭头方向。使用黑体、宋体字模逐字检查，按 2 倍尺寸绘制后用 Lanczos 缩小，边缘扩展 8 像素。JPEG 质量 92、4:4:4，解码后单通道峰值 228，素青砖峰值 163。图集和自上而下的 UV 清单两次重建哈希一致。Blender 导出参数为 JPEG 90，回读的内嵌字节与源 JPEG 完全一致。除标牌及墙面图块外，楼体、树冠、玻璃、道路等都没有 UV 或颜色贴图，保留 `finish.ts` 世界空间材质处理。树冠完全不透明。
+
+### 回读与体验检查
+
+| 检查 | 本机结果 |
+| --- | --- |
+| gzip 9、mtime 0 | 4,896,983 字节，较 VST-151 减少 50.37%，解压 9,212,220 字节 |
+| 两次独立导出 SHA-256 | `fb0fe3575c7f3f2bfef4d039c545e3d8eb959fb1abf5c4c6a5524c06dfde1371` |
+| GLB | 262 个节点，178,682 个三角形，3 张内嵌 JPEG，0 外部 URI |
+| 方向与安装 | 248 个贴图三角面，0 镜像、0 倒置。8,928 个朝外采样点未检出 16 cm 内横梁、门框或立柱遮字 |
+| 资产清单 | 仅替换 photo 项，`ReWorld assets: check 11` |
+
+**复核修订（消除多开间重复招牌）：** 首轮合入前复核发现万澳酒店门楣（3 跨）及个别双开间商铺出现相邻同字重复、`四川省科学技术厅` 碑面跨 28 m 偏宽。已改为 `wona_wing` 同色深灰铝塑延展配居中单块 `西旅万澳酒店`、单店单匾配建筑空白门楣、`scst_wall` 居中 16 m 花岗岩面配左右同色石墙端段，重跑两次确定性构建、方向/阻挡检查及 11 视角重渲染通过。
+
+**够用。** 解包后 `road` 和 `path` 各一对象、一个材质槽。沿中心及两侧 ±5.7 m 每线 961 点，路口衔接计入地面。Blender BVH 与 Chrome Three.js 射线各 2,883 次，均无碰撞阻塞、无缺地面。此结论覆盖指定离散路线。
+
+**易用。** [Chrome 出生视野](file:///Volumes/ExtDisk/Projects/ReWorld/output/v152-photo-renders/webgl.jpg) 使用本机 `walk.ts`、`finish.ts` 与正式压缩包独立加载。出生在路面 (−3.409, 1.72, −0.878)，偏航 52.5°，按 W 102 帧、每帧 50 ms，向西走 20.40 m。10 个平视机位向前下方各发七条射线，5 m 内未碰到车身。已验证首次视野，未测移动端帧率。
+
+**乐用。** [本地渲染目录](file:///Volumes/ExtDisk/Projects/ReWorld/output/v152-photo-renders/) 内 `first/` 保留初稿，根目录为终稿。沿用 Astra 的 11 个视角、AgX、960×540、6 次采样与去噪，另看 7 张近景。对照 [文化墙初稿](file:///Volumes/ExtDisk/Projects/ReWorld/output/v152-photo-renders/first/culture.jpg) 和 [终稿](file:///Volumes/ExtDisk/Projects/ReWorld/output/v152-photo-renders/culture.jpg)，移动树位后整句可读。西口前景车顶移开，南院题字和报刊社门楣前的线杆移到字区外。路牌立杆收在牌后，南北分别排版。路面和上层不再采样视频，斜看没有拼接条带或照片残影。独立建模的树木和杆件仍会随视角遮挡部分店名。树冠、橱窗和外围建筑仍简化，背面、楼高与设备位置需补拍核对。整街尚未通过照片级实景验收。
+
+### VST-152 复现
+
+在当前工作树根目录执行。依赖本机字体、Pillow 13、NumPy、Blender 4.2 Python 模块和本地基底。最后一个 Python 脚本自动构建两次，校验后渲染原定 11 个视角。额外近景及 Chrome 截图为本次单独复核记录。
+
+```sh
+export PATH="/Users/mac/.nvm/versions/node/v22.22.0/bin:$PATH"
+PY=/Volumes/ExtDisk/worktree/reworld-codex-dev/.venv/bin/python
+"$PY" tasks/build_xuedao_signage.py
+"$PY" tasks/render_xuedao_photo.py
+npm run assets:check
+```
