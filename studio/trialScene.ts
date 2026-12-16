@@ -129,11 +129,11 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:
  const fog=new T.FogExp2(0xd6e2e5,.007)
  scene.fog=fog
  const sunOffset=local(-23,38,21).sub(anchor)
- const sun=new T.DirectionalLight(0xffecd0,mode==='photo'?0.95:2.35)
+ const sun=new T.DirectionalLight(0xffecd0,mode==='photo'?2.25:2.35)
  sun.position.copy(local(-23,38,21));sun.target.position.copy(anchor)
  sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:.1,far:110})
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.018
- scene.add(root,sun,sun.target,new T.HemisphereLight(0xf6fbff,0xe5d3bf,mode==='photo'?1.45:1.65))
+ scene.add(root,sun,sun.target,new T.HemisphereLight(0xf6fbff,0xe5d3bf,mode==='photo'?1.62:1.65))
  const controls=new OrbitControls(camera,canvas)
  controls.minDistance=1;controls.maxDistance=2500;controls.maxPolarAngle=Math.PI*.492
  const bounds=new T.Box3().setFromObject(root)
