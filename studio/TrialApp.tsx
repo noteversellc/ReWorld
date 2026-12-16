@@ -80,6 +80,11 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
  useEffect(()=>cancel,[cancel,collapsed,walking,busy,customMode,tab,shot,note,image])
  function switchPart(p:Part){camera(p==='roof'?2:0);select(p);open(0);compare(false);tell('')}
  function camera(i:number){scene.current?.movement.stop();look(i);scene.current?.go(i)}
+ function selectViewMode(next:ViewMode){
+  scene.current?.movement.stop();init(false);look(next==='base'?overview:0)
+  if(next!=='base'){open(0);tell('')}
+  setViewMode(next)
+ }
  useEffect(()=>{
   if(standalone)return
   const next=new URL(location.href)
@@ -217,8 +222,8 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
  <canvas {...handlers} ref={canvas} aria-label={tr('学道街共建试点')}/>
  <div className="xdBadge">{viewMode==='photo'?<><MapPin size={14} aria-hidden="true"/> {tr('学道街')}　·　{tr('真实街廓 + 录像量测重建版（待实景验收）')}</>:viewMode==='astra'?<><MapPin size={14} aria-hidden="true"/> {tr('学道街')}　·　{tr('6.3 Astra 录像复原验证版（待实景验收）')}</>:<><MapPin size={14} aria-hidden="true"/> {shot===overview?tr('学道街'):'XD-A01'}　·　{tr('估算模型，待实景核对')}</>}</div>
  <div className="xdCompare">
-  {!standalone&&Boolean(photoAsset)&&<button type="button" aria-pressed={viewMode==='photo'} disabled={!ready||busy} onClick={()=>{scene.current?.movement.stop();if(viewMode!=='photo'){open(0);tell('')};setViewMode(m=>m==='photo'?'base':'photo')}}>{tr('实景空间重建')}</button>}
-  {!standalone&&Boolean(astraAsset)&&<button type="button" aria-pressed={viewMode==='astra'} disabled={!ready||busy} onClick={()=>{scene.current?.movement.stop();if(viewMode!=='astra'){open(0);tell('')};setViewMode(m=>m==='astra'?'base':'astra')}}>{tr('6.3 Astra 录像复原')}</button>}
+  {!standalone&&Boolean(photoAsset)&&<button type="button" aria-pressed={viewMode==='photo'} disabled={!ready||busy} onClick={()=>selectViewMode(viewMode==='photo'?'base':'photo')}>{tr('实景空间重建')}</button>}
+  {!standalone&&Boolean(astraAsset)&&<button type="button" aria-pressed={viewMode==='astra'} disabled={!ready||busy} onClick={()=>selectViewMode(viewMode==='astra'?'base':'astra')}>{tr('6.3 Astra 录像复原')}</button>}
   {viewMode==='base'&&<button type="button" aria-pressed={before} onClick={()=>compare(!before)}>{before?tr('查看修改'):tr('对照原版')}</button>}
  </div>
  <a className="xdCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenFreeMap © OpenMapTiles · © OpenStreetMap · ODbL</a>
@@ -233,7 +238,7 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
  {tab===0&&customMode?<>
   <div className="xdAstraCard">
    <p>{tr(viewMode==='photo'?'基于分年代空间平面图（PeriodPlan）与 8 分钟实拍录像几何校准：还原约 11.6 米真实车行道与双侧停车位、青石桥十字路口、考古街与车行巷道、科技厅/教育厅退界院落及核实店招牌匾。点击底部“进入漫游”步行体验，或右上角对比 6.3 Astra 纯几何版与初始底图。':'基于 8 分钟实拍录像（47 帧）与底图轮廓由 GPT-6.3 Astra 重建。点击底部“进入漫游”可沿街步行，并对照下方清晰关键帧。')}</p>
-   <button type="button" onClick={()=>{scene.current?.movement.stop();setViewMode('base')}}>{tr('切回初始底图纠错')}</button>
+   <button type="button" onClick={()=>selectViewMode('base')}>{tr('切回初始底图纠错')}</button>
   </div>
   {downloads}
   {!standalone&&<VideoUpload site="xuedao" target={targets[part]} guest={guest} owner={trial.owner} disabled={busy} year={Number(year)||0} view={view}/>}
