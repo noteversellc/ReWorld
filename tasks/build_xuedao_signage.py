@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-OUT = Path("/Volumes/ExtDisk/Projects/ReWorld/output/v152-signage-atlases")
+OUT = Path(__file__).resolve().parents[1] / "output/v152-signage-atlases"
 FONTS = Path("/System/Library/Fonts")
 SANS = ("STHeiti Medium.ttc", 1)
 BOLD = ("Supplemental/Songti.ttc", 1)
@@ -37,6 +37,7 @@ SOUTH = [
     ("xinmao_seafood", "欣茂水产", "#293735", IVORY, "wave"),
     ("lidoutang_seafood", "李豆汤水产", "#273533", IVORY, "wave"),
     ("road_sign_xuedao_south", "学道街", "#1b4f9c", "#e3dfd5"),
+    ("road_sign_kaogu", "考古街", "#1b4f9c", "#e3dfd5"),
     ("blank_charcoal", "", CHARCOAL, None),
     ("blank_travertine", "", STONE, None),
     ("blank_wood", "", "#875e43", None),
@@ -45,10 +46,10 @@ NORTH = [
     ("fengapo", "冯阿婆卤肥肠", "#e3e0d6", "#223b99", "crest"),
     ("yanjiu", "烟酒水 · 酒店用品", "#af2128", IVORY),
     ("bafangyuan", "八方缘酒店用品", "#b8b5ae", INK),
-    ("bukou_massage", "布口盲人按摩", "#a1212a", IVORY),
+    ("bukou_massage", "牛市口盲人按摩", "#a1212a", IVORY),
     ("sanli_hotel", "三利酒店用品", "#b4afaa", RED),
     ("shuijingshi", "水晶石广告 · 设计制作", "#bab8b2", RED, "diamond"),
-    ("jinlong", "金龙", SLATE, "#d1d2ce"),
+    ("jinlong", "金龙鱼专卖店", "#b8b6af", INK),
     ("hongfa_glass", "鸿发玻璃店", "#9d9b95", INK, None, "HONG FA BO LI DIAN"),
     ("zhushi_hardware", "竹师修车五金", "#afaead", INK),
     ("shidaimeishi", "时代美视广告", IVORY, RED, "tri"),
@@ -66,6 +67,8 @@ NORTH = [
     ("jinhua_dental", "锦华口腔", "#1674b0", IVORY),
     ("kuaiyin_ad", "快印广告", "#af202b", IVORY),
     ("kaisuo_hardware", "开锁匠五金店", "#1f3e73", IVORY),
+    ("liunuo_dessert", "榴诺", "#cfab3a", "#9c2224"),
+    ("yuxu_qingbai", "域栩清柏", "#dbd9d3", "#2b2f36"),
 ]
 
 
@@ -197,12 +200,18 @@ def shop(im, name, text, bg, fg, mark=None, sub=None):
     im = texture(im, name)
     w, h = im.size
     d = ImageDraw.Draw(im)
-    if name.startswith("road_sign_xuedao"):
+    if name.startswith("road_sign_"):
         d.rounded_rectangle((8, 8, w - 9, h - 9), 19, outline=fg, width=9)
-        letter(im, text, fg, (0.25, 0.1, 0.5, 0.51), tracking=61)
-        letter(im, "XUEDAO ST.", fg, (0.27, 0.69, 0.46, 0.19), tracking=22)
-        left, right = "东西" if name.endswith("_south") else "西东"
-        for x, label in ((0.05, "← " + left), (0.765, right + " →")):
+        if name.endswith("_kaogu"):
+            letter(im, text, fg, (0.28, 0.1, 0.44, 0.48), tracking=24)
+            letter(im, "KAOGU ST.", fg, (0.29, 0.69, 0.42, 0.19), tracking=18)
+            dirs = (("← 南", 0.045), ("北 →", 0.77))
+        else:
+            letter(im, text, fg, (0.25, 0.1, 0.5, 0.51), tracking=61)
+            letter(im, "XUEDAO ST.", fg, (0.27, 0.69, 0.46, 0.19), tracking=22)
+            left, right = "东西" if name.endswith("_south") else "西东"
+            dirs = (("← " + left, 0.05), (right + " →", 0.765))
+        for label, x in dirs:
             letter(im, label, fg, (x, 0.33, 0.185, 0.32))
         return im
     if not text:
@@ -409,12 +418,12 @@ class Atlas:
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     south, north, culture = Atlas(), Atlas(), Atlas(1024)
-    for i, spec in enumerate(SOUTH[:-3]):
+    for i, spec in enumerate(SOUTH[:-4]):
         south.put(spec[0], i % 2 * 880, i // 2 * 200, 880, 200, shop, *spec)
-    for spec, x, width in zip(SOUTH[-3:], (0, 584, 1168), (584, 584, 592)):
+    for spec, x, width in zip(SOUTH[-4:], (0, 704, 1056, 1408), (704, 352, 352, 352)):
         south.put(spec[0], x, 1600, width, 200, shop, *spec)
     for i, spec in enumerate(NORTH):
-        north.put(spec[0], i % 3 * 624, i // 3 * 176, 624, 176, shop, *spec)
+        north.put(spec[0], i % 3 * 624, i // 3 * 156, 624, 156, shop, *spec)
     south.put(
         "scst_wall", 0, 1800, 2048, 248, landmark, "scst_wall", "四川省科学技术厅", "#b4b1a9", "#534334"
     )
