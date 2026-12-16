@@ -46,9 +46,9 @@ def face(cell, a, b, low, high, outward=(0, -1), start=0, stop=1):
     uv.extend(coords)
 
 
-def sign(cell, x, y, z, w, h):
+def sign(cell, x, y, z, w, h, start=0, stop=1):
     half = w / 2 if geo.side > 0 or geo.end else -w / 2
-    face(cell, (x - half, y), (x + half, y), z - h / 2, z + h / 2)
+    face(cell, (x - half, y), (x + half, y), z - h / 2, z + h / 2, start=start, stop=stop)
 
 
 def street_sign(x):
@@ -77,9 +77,13 @@ def shops(a, b, y, depth, floors, color, kind, store, sequence):
         for j, cell in enumerate(cells):
             x = a + (j + 0.5) * width
             original(x, y, width, store, j)
-            reach = 2.82 if cell == "wona_hotel" else 0.424
+            wing = cell == "wona_wing"
+            reach = 2.82 if cell in ("wona_hotel", "wona_wing") else 0.424
             box("sign_case", metal, x, y - reach / 2, 3.73, width - 0.022, reach, 1.02)
-            sign(cell, x, y - reach - 0.004, 3.73, width - 0.092, 0.95)
+            if wing:
+                sign("wona_hotel", x, y - reach - 0.004, 3.73, width - 0.092, 0.95, 0.008, 0.024)
+            else:
+                sign(cell, x, y - reach - 0.004, 3.73, width - 0.092, 0.95)
             box("header", ink, x, y - reach / 2, 4.30, width, reach + 0.12, 0.09)
             if store != "retail" or j % 6 != 2:
                 for edge in (-1, 1):
@@ -212,7 +216,9 @@ def east_court():
     box("boundary", "b4b1a9", 102, 7.78, 1.56, 28, 0.5, 3.12)
     box("plinth", "726c65", 102, 7.78, 0.33, 28.16, 0.61, 0.33)
     box("cap", trim, 102, 7.78, 3.16, 28.18, 0.64, 0.14)
-    sign("scst_wall", 102, 7.52, 1.79, 28, 2.6)
+    sign("scst_wall", 91, 7.52, 1.79, 6, 2.6, 0.01, 0.05)
+    sign("scst_wall", 102, 7.52, 1.79, 16, 2.6)
+    sign("scst_wall", 113, 7.52, 1.79, 6, 2.6, 0.95, 0.99)
     street_sign(75.5)
 
 
@@ -227,7 +233,7 @@ def south():
         "ceb799",
         "old",
         "market",
-        "doutangfan doutangfan meiweixuan meiweixuan wangpo_2 wangpo_1 wangpo_1 blank_wood blank_charcoal",
+        "doutangfan blank_charcoal meiweixuan wangpo_2 blank_travertine wangpo_1 blank_wood",
     )
     shops(
         -110,
@@ -238,7 +244,7 @@ def south():
         "807878",
         "old",
         "market",
-        "leshan_bbq caoshi caoshi yibin_bbq yibin_bbq pengpengma blank_travertine",
+        "leshan_bbq blank_travertine caoshi yibin_bbq pengpengma blank_charcoal",
     )
     building(-75, -44, 10.24, 13, 6, "c5ac92", "bay")
     building(-43, -18, 10.62, 16, 7, "dbc8b4", "bay")
@@ -252,7 +258,7 @@ def south():
         "babec0",
         "office",
         "hotel",
-        "blank_charcoal wona_hotel wona_hotel wona_hotel blank_charcoal",
+        "blank_charcoal wona_wing wona_hotel wona_wing blank_charcoal",
     )
     box("portico", "30353b", -6, 6.84, 3.04, 13.2, 2.82, 0.26)
     box("lights", "dfc69d", -6, 5.55, 2.92, 12.8, 0.075, 0.07)
@@ -265,7 +271,7 @@ def south():
         "c4b8a6",
         "old",
         "market",
-        "pengpengma blank_charcoal yuangong yuangong blank_travertine",
+        "blank_charcoal blank_travertine yuangong blank_wood blank_charcoal",
     )
     shops(
         43,
@@ -276,7 +282,7 @@ def south():
         "c89884",
         "arches",
         "arches",
-        "taolin_2 taolin_1 blank_charcoal taolin_2 taolin_1",
+        "blank_charcoal taolin_2 blank_charcoal taolin_1 blank_charcoal",
     )
     east_court()
 
@@ -334,7 +340,7 @@ def north():
         "c5b398",
         "old",
         "retail",
-        "fengapo fengapo yanjiu yanjiu bafangyuan bafangyuan blank_charcoal",
+        "fengapo blank_travertine yanjiu blank_charcoal bafangyuan blank_charcoal",
     )
     shops(
         -120,
@@ -380,7 +386,7 @@ def north():
         "b9a99b",
         "band",
         "retail",
-        "blank_travertine deyou blank_charcoal print_green jinhua_dental jinhua_dental kuaiyin_ad kaisuo_hardware",
+        "blank_travertine deyou blank_charcoal print_green jinhua_dental kuaiyin_ad kaisuo_hardware",
     )
     street_sign(112)
 
@@ -396,8 +402,8 @@ def west():
         ivory,
         "mall",
         "mall",
-        "blank_charcoal xinmao_seafood xinmao_seafood blank_charcoal lidoutang_seafood lidoutang_seafood "
-        "blank_wood blank_charcoal blank_charcoal blank_charcoal blank_charcoal blank_charcoal",
+        "blank_charcoal xinmao_seafood blank_charcoal blank_charcoal lidoutang_seafood "
+        "blank_wood blank_charcoal blank_charcoal blank_charcoal blank_charcoal",
     )
     for i in range(6):
         x = -17.8 + i * 55 / 7.5
