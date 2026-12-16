@@ -19,6 +19,11 @@ const astraShots:Record<number,{pos:[number,number,number],target:[number,number
  1:{pos:[-8,2.15,-5.2],target:[-58,2.35,-38.0]},
  3:{pos:[-112,2.15,-73.4],target:[-48,2.35,-31.4]}
 }
+const photoShots:Record<number,{pos:[number,number,number],target:[number,number,number]}>={
+ 0:{pos:[111.1,2.15,71.3],target:[43.1,2.45,29.2]},
+ 1:{pos:[39.4,2.15,23.9],target:[-29.1,2.45,-17.6]},
+ 3:{pos:[-133.9,2.2,-83.9],target:[-71.4,2.45,-48.0]}
+}
 const overhangName=/^(canopy|foliage|crown|leaf|leaves|awning|lamp|sign|branch)/i
 const solidName=/^(wall|building|trunk|pier|pillar|plinth|curb_post|bollard)/i
 type EditParts={roof:T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>,face:T.Mesh,glass:T.Mesh,body:T.Mesh,sides:T.Mesh,baseColor:T.Color}
@@ -168,7 +173,7 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:
   if(i===overview){view.overview();return}
   view.manual()
   if(customMode){
-   const preset=astraShots[i]??astraShots[0]
+   const preset=(mode==='photo'?photoShots:astraShots)[i]??(mode==='photo'?photoShots:astraShots)[0]
    camera.position.set(...preset.pos)
    controls.target.set(...preset.target)
    controls.update();draw()
@@ -211,13 +216,14 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:
  camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
  camera.updateProjectionMatrix();go(overview)
  if(edit)edit.roof.userData.wall=true
+ const walkLimit=mode==='photo'?195:148
  const astraGrid:Explore|undefined=customMode?{
   visit:()=>{},
-  canWalk:(x,z)=>Math.abs(x)<=148&&Math.abs(z)<=148,
+  canWalk:(x,z)=>Math.abs(x)<=walkLimit&&Math.abs(z)<=walkLimit,
   track:()=>{},
   focus:():[number,number]=>currentShot===overview
    ?[96,62.9]
-   :[Math.max(-120,Math.min(120,controls.target.x)),Math.max(-82,Math.min(82,controls.target.z))],
+   :[Math.max(-walkLimit,Math.min(walkLimit,controls.target.x)),Math.max(-walkLimit,Math.min(walkLimit,controls.target.z))],
   dispose:()=>{}
  }:undefined
  const movement=walker(canvas,camera,controls,root,draw,active=>{view.manual();walk(active)},astraGrid)
