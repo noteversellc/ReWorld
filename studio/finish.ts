@@ -5,7 +5,7 @@ export function finish(group:T.Group){
  group.traverse(node=>{
   if(!(node instanceof T.Mesh))return
   for(const material of [node.material].flat()){
-   if(!(material instanceof T.MeshStandardMaterial)||seen.has(material))continue
+   if(!(material instanceof T.MeshStandardMaterial)||material.map||seen.has(material))continue
    seen.add(material)
    material.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec3 surfacePos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsurfacePos=(modelMatrix * vec4(position,1.)).xyz;')

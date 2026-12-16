@@ -26,7 +26,11 @@ function dispose(group:T.Object3D){
  group.traverse(o=>{
   if(o instanceof T.Mesh){
    o.geometry.dispose()
-   for(const m of [o.material].flat())m.dispose()
+   for(const m of [o.material].flat()){
+    const mat=m as T.MeshStandardMaterial
+    for(const k of ['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap'] as const)mat[k]?.dispose()
+    m.dispose()
+   }
   }
  })
 }
@@ -86,15 +90,17 @@ function entrance(n:number){
  }
  return group
 }
-export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:boolean)=>void,options?:{astra?:boolean}){
- const astraMode=Boolean(options?.astra)
- if(!astraMode){
+export type StageMode='base'|'astra'|'photo'
+export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:boolean)=>void,options?:{astra?:boolean,variant?:StageMode}){
+ const mode:StageMode=options?.variant??(options?.astra?'astra':'base')
+ const customMode=mode!=='base'
+ if(!customMode){
   const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('')
   if(sha!==source)throw Error('target')
  }
  const root=(await new GLTFLoader().parseAsync(bytes,'')).scene
  let edit:EditParts|undefined
- if(!astraMode){
+ if(!customMode){
   const roof=separate(root,'roof',540,36)
   const face=separate(root,'stone',174,6)
   const glass=separate(root,'glass',312,6)
@@ -123,34 +129,34 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:
  const fog=new T.FogExp2(0xd6e2e5,.007)
  scene.fog=fog
  const sunOffset=local(-23,38,21).sub(anchor)
- const sun=new T.DirectionalLight(0xffecd0,2.35)
+ const sun=new T.DirectionalLight(0xffecd0,mode==='photo'?0.95:2.35)
  sun.position.copy(local(-23,38,21));sun.target.position.copy(anchor)
  sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:.1,far:110})
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.018
- scene.add(root,sun,sun.target,new T.HemisphereLight(0xf6fbff,0xe5d3bf,1.65))
+ scene.add(root,sun,sun.target,new T.HemisphereLight(0xf6fbff,0xe5d3bf,mode==='photo'?1.45:1.65))
  const controls=new OrbitControls(camera,canvas)
  controls.minDistance=1;controls.maxDistance=2500;controls.maxPolarAngle=Math.PI*.492
  const bounds=new T.Box3().setFromObject(root)
  const center=bounds.getCenter(new T.Vector3())
 
- let wideLight=false,lightInit=!astraMode
+ let wideLight=false,lightInit=!customMode
  const draw=()=>{
   const distance=controls.enabled?camera.position.distanceTo(controls.target):0
   const near=distance>110?1:.06
   if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix()}
   fog.density=.007/Math.max(1,distance/42)
   const wide=distance>90
-  const focus=wide?center:astraMode?controls.target:anchor
+  const focus=wide?center:customMode?controls.target:anchor
   if(wide!==wideLight||!lightInit){
    wideLight=wide;lightInit=true
-   const radius=wide?225:astraMode?140:25
-   sun.shadow.bias=wide?-.00055:astraMode?-.00035:0
-   sun.shadow.normalBias=wide?.15:astraMode?.06:.018
+   const radius=wide?225:customMode?140:25
+   sun.shadow.bias=wide?-.00055:customMode?-.00035:0
+   sun.shadow.normalBias=wide?.15:customMode?.06:.018
    sun.target.position.copy(focus)
-   sun.position.copy(sunOffset).multiplyScalar(wide?6:astraMode?3:1).add(focus)
-   Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:wide?580:astraMode?320:110})
+   sun.position.copy(sunOffset).multiplyScalar(wide?6:customMode?3:1).add(focus)
+   Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:wide?580:customMode?320:110})
    sun.shadow.camera.updateProjectionMatrix()
-  }else if(astraMode){
+  }else if(customMode){
    sun.target.position.copy(focus)
    sun.position.copy(sunOffset).multiplyScalar(wide?6:3).add(focus)
   }
@@ -161,7 +167,7 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:
   currentShot=i
   if(i===overview){view.overview();return}
   view.manual()
-  if(astraMode){
+  if(customMode){
    const preset=astraShots[i]??astraShots[0]
    camera.position.set(...preset.pos)
    controls.target.set(...preset.target)
@@ -205,7 +211,7 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:
  camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
  camera.updateProjectionMatrix();go(overview)
  if(edit)edit.roof.userData.wall=true
- const astraGrid:Explore|undefined=astraMode?{
+ const astraGrid:Explore|undefined=customMode?{
   visit:()=>{},
   canWalk:(x,z)=>Math.abs(x)<=148&&Math.abs(z)<=148,
   track:()=>{},
@@ -217,7 +223,7 @@ export async function stage(canvas:HTMLCanvasElement,bytes:ArrayBuffer,walk:(on:
  const movement=walker(canvas,camera,controls,root,draw,active=>{view.manual();walk(active)},astraGrid)
  return {go,partAt,zoomAt:view.zoomAt,update,movement,async exportModel(){
   const b=await new GLTFExporter().parseAsync(root,{binary:true})
-  download(b as ArrayBuffer,astraMode?'Xuedao-Astra.glb':'Xuedao-A01.glb')
+  download(b as ArrayBuffer,mode==='photo'?'Xuedao-Photo.glb':mode==='astra'?'Xuedao-Astra.glb':'Xuedao-A01.glb')
  },dispose(){
   movement.dispose();observer.disconnect();controls.dispose();dispose(root);renderer.dispose()
   view.dispose()

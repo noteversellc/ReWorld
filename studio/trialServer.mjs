@@ -44,9 +44,13 @@ const log=(actor,action)=>appendFileSync(dir+'/events.jsonl',JSON.stringify({act
 function resolveAsset(hash){
  const direct='asset-'+hash
  if(existsSync(direct))return direct
- const candidates=['./xuedao-astra.glb.gz',...(dev?['../public/xuedao-astra.glb.gz','../../public/xuedao-astra.glb.gz','../../../public/xuedao-astra.glb.gz']:[])]
- for(const candidate of candidates){
-  if(existsSync(candidate)&&sha(readFileSync(candidate))===hash)return candidate
+ const names=['xuedao-astra.glb.gz','xuedao-photo.glb.gz']
+ const dirs=dev?['.','../public','../../public','../../../public']:['.']
+ for(const base of dirs){
+  for(const name of names){
+   const candidate=base+'/'+name
+   if(existsSync(candidate)&&sha(readFileSync(candidate))===hash)return candidate
+  }
  }
  return null
 }

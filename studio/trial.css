@@ -2,8 +2,8 @@
 .xdBadge,.xdCredit{position:absolute;background:#102e2cec;color:white;border-radius:14px;box-shadow:0 4px 18px #102e2c18}
 .xdBadge{left:16px;top:16px;font-size:12px;line-height:1.35;padding:9px 12px;max-width:calc(52% - 20px);pointer-events:none}
 .xdBadge svg{flex:none}
-.xdCompare{position:absolute;right:16px;top:16px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;background:transparent;box-shadow:none;max-width:calc(48% - 20px)}
-.xdCompare button{background:#102e2cec;color:white;border-radius:14px;box-shadow:0 4px 18px #102e2c18;white-space:nowrap}
+.xdCompare{position:absolute;right:16px;top:16px;display:flex;gap:8px;flex-wrap:wrap;flex-wrap:balance;justify-content:flex-end;background:transparent;box-shadow:none;max-width:calc(48% - 20px)}
+.xdCompare button{background:#102e2cec;color:white;border-radius:14px;box-shadow:0 4px 18px #102e2c18;white-space:nowrap;min-inline-size:0}
 .xdCompare button:hover:not([aria-pressed=true]){background:#184542ec}
 .xdCompare button:focus-visible{outline-offset:2px}
 .xdCredit{bottom:0;left:0;padding:2px 9px;min-height:0;border-radius:0 8px 0 0;font-size:10px;font-weight:400}
@@ -32,9 +32,9 @@
 .xdLogin h2{margin:10px 0}
 .xd .shade{z-index:12}
 @media(max-width:760px){
- .xdBadge{left:6px;top:6px;font-size:10px;padding:6px 8px;gap:5px;max-width:calc(50% - 10px)}
- .xdCompare{right:6px;top:6px;gap:4px;max-width:calc(50% - 10px)}
- .xdCompare button{font-size:11px;min-height:30px;padding:5px 8px;max-width:100%;line-height:1.25;white-space:normal;text-align:center}
+ .xdBadge{left:6px;top:6px;font-size:10px;padding:6px 8px;gap:5px;max-width:calc(48% - 10px);overflow-wrap:break-word}
+ .xdCompare{right:6px;top:6px;gap:4px;max-width:calc(52% - 10px);align-items:flex-end}
+ .xdCompare button{font-size:11px;min-height:28px;padding:4px 8px;max-width:100%;min-inline-size:0;line-height:1.25;white-space:normal;text-align:center;overflow-wrap:break-word}
  .xdPanel input{font-size:16px}
  .xdBar strong{display:none}
 }
