@@ -1,0 +1,3288 @@
+{
+  "schemaVersion": "reworld.period-plan.v1",
+  "place": "chengdu-xuedao",
+  "era": "2026",
+  "coordinateFrame": {
+    "slope": 0.655,
+    "k": 1.1954183368,
+    "note": "u: metres East along Xuedao centerline; v: metres North across street; h: metres up"
+  },
+  "eraCompatibility": {
+    "anchorSources": [
+      {
+        "id": "osm_footprints_2026",
+        "path": "studio/xuedao.glb",
+        "sha256": "bc4f03e0fc930bd926380413bcf3af8f999b7898160b3a9999565ba79e7d8f9a"
+      },
+      {
+        "id": "first_party_video_metrology",
+        "file": "IMG_5674.mov",
+        "durationSec": 521.55,
+        "fxPx1080p": 1638.1
+      }
+    ],
+    "confidenceTiers": {
+      "verified": "Geometry & ground-floor signage verified against first-party street video frames",
+      "calibrated_anchor": "Spatial footprint anchored from cadastral/OSM polygons and video-calibrated setbacks",
+      "unverified_mass": "Surrounding urban massing preserved for bird's-eye context (pending field verification)"
+    },
+    "historicalExtensionNote": "Earlier eras (e.g. era='1926') supply the exact same JSON structure from georeferenced historical maps + archival photo typology."
+  },
+  "corridors": {
+    "carriagewayHalfWidth": 5.8,
+    "sidewalkOuterOffset": 9.35,
+    "treeLineOffset": 6.45,
+    "parkingBayLineOffset": 3.55,
+    "parkingCarCenterOffset": 4.65,
+    "qingshiqiaoU": [
+      -170.0,
+      -148.0
+    ],
+    "zoumaU": [
+      150.0,
+      166.0
+    ],
+    "kaoguU": [
+      31.3,
+      42.2
+    ],
+    "swAlleyU": [
+      -93.2,
+      -85.9
+    ],
+    "northMidAccessU": [
+      -0.7,
+      5.6
+    ],
+    "roads": [
+      {
+        "id": "xuedao_west",
+        "u": [
+          -206.0,
+          -170.0
+        ],
+        "v": [
+          -5.8,
+          5.8
+        ]
+      },
+      {
+        "id": "xuedao_east",
+        "u": [
+          -148.0,
+          150.0
+        ],
+        "v": [
+          -5.8,
+          5.8
+        ]
+      },
+      {
+        "id": "qingshiqiao_ave",
+        "u": [
+          -170.0,
+          -148.0
+        ],
+        "v": [
+          -195.0,
+          198.0
+        ]
+      },
+      {
+        "id": "zouma_st",
+        "u": [
+          150.0,
+          166.0
+        ],
+        "v": [
+          -195.0,
+          198.0
+        ]
+      },
+      {
+        "id": "kaogu_st",
+        "u": [
+          31.3,
+          42.2
+        ],
+        "v": [
+          -165.0,
+          -5.8
+        ]
+      },
+      {
+        "id": "sw_alley",
+        "u": [
+          -93.2,
+          -85.9
+        ],
+        "v": [
+          -44.0,
+          -5.8
+        ]
+      },
+      {
+        "id": "north_mid_access",
+        "u": [
+          -0.7,
+          5.6
+        ],
+        "v": [
+          5.8,
+          62.0
+        ]
+      }
+    ],
+    "sidewalks": [
+      {
+        "id": "sw_n_-206",
+        "u": [
+          -206.0,
+          -170.0
+        ],
+        "v": [
+          5.8,
+          9.35
+        ],
+        "z": 0.145,
+        "curb": "south"
+      },
+      {
+        "id": "sw_n_-148",
+        "u": [
+          -148.0,
+          -0.7
+        ],
+        "v": [
+          5.8,
+          9.35
+        ],
+        "z": 0.145,
+        "curb": "south"
+      },
+      {
+        "id": "sw_n_5",
+        "u": [
+          5.6,
+          150.0
+        ],
+        "v": [
+          5.8,
+          9.35
+        ],
+        "z": 0.145,
+        "curb": "south"
+      },
+      {
+        "id": "sw_s_-206",
+        "u": [
+          -206.0,
+          -170.0
+        ],
+        "v": [
+          -9.35,
+          -5.8
+        ],
+        "z": 0.145,
+        "curb": "north"
+      },
+      {
+        "id": "sw_s_-148",
+        "u": [
+          -148.0,
+          -93.2
+        ],
+        "v": [
+          -9.35,
+          -5.8
+        ],
+        "z": 0.145,
+        "curb": "north"
+      },
+      {
+        "id": "sw_s_-85",
+        "u": [
+          -85.9,
+          31.3
+        ],
+        "v": [
+          -9.35,
+          -5.8
+        ],
+        "z": 0.145,
+        "curb": "north"
+      },
+      {
+        "id": "sw_s_42",
+        "u": [
+          42.2,
+          150.0
+        ],
+        "v": [
+          -9.35,
+          -5.8
+        ],
+        "z": 0.145,
+        "curb": "north"
+      }
+    ],
+    "crossSidewalks": [
+      {
+        "id": "qsq_w_s",
+        "u": [
+          -173.4,
+          -170.0
+        ],
+        "v": [
+          -195.0,
+          -9.35
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "qsq_w_n",
+        "u": [
+          -173.4,
+          -170.0
+        ],
+        "v": [
+          9.35,
+          198.0
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "qsq_e_s",
+        "u": [
+          -148.0,
+          -144.6
+        ],
+        "v": [
+          -195.0,
+          -9.35
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "qsq_e_n",
+        "u": [
+          -148.0,
+          -144.6
+        ],
+        "v": [
+          9.35,
+          198.0
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "zm_w_s",
+        "u": [
+          146.8,
+          150.0
+        ],
+        "v": [
+          -195.0,
+          -9.35
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "zm_w_n",
+        "u": [
+          146.8,
+          150.0
+        ],
+        "v": [
+          9.35,
+          198.0
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "zm_e_cont",
+        "u": [
+          166.0,
+          169.2
+        ],
+        "v": [
+          -195.0,
+          198.0
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "kg_w",
+        "u": [
+          29.6,
+          31.3
+        ],
+        "v": [
+          -60.0,
+          -9.35
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "kg_e",
+        "u": [
+          42.2,
+          44.0
+        ],
+        "v": [
+          -70.0,
+          -9.35
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "plaza_qsq_nw",
+        "u": [
+          -206.0,
+          -173.4
+        ],
+        "v": [
+          9.35,
+          64.0
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "plaza_sw_wangpo_apron",
+        "u": [
+          -116.0,
+          -93.2
+        ],
+        "v": [
+          -24.0,
+          -9.35
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "plaza_sw_seafood_court",
+        "u": [
+          -144.6,
+          -116.0
+        ],
+        "v": [
+          -36.5,
+          -9.35
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "plaza_czy_yard",
+        "u": [
+          -85.9,
+          -13.2
+        ],
+        "v": [
+          -52.0,
+          -9.35
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "plaza_scst_court",
+        "u": [
+          44.0,
+          146.8
+        ],
+        "v": [
+          -68.0,
+          -9.35
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "plaza_nw_fengapo",
+        "u": [
+          -144.6,
+          -111.0
+        ],
+        "v": [
+          9.35,
+          25.0
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "plaza_nw_lane",
+        "u": [
+          -111.0,
+          -102.1
+        ],
+        "v": [
+          9.35,
+          32.0
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "plaza_fp09_terrace",
+        "u": [
+          -102.1,
+          -52.9
+        ],
+        "v": [
+          9.35,
+          11.4
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "plaza_edu_court",
+        "u": [
+          -52.9,
+          -0.7
+        ],
+        "v": [
+          9.35,
+          40.0
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "plaza_fp07_apron",
+        "u": [
+          5.6,
+          70.4
+        ],
+        "v": [
+          9.35,
+          13.0
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "plaza_fp01_terrace",
+        "u": [
+          70.4,
+          98.1
+        ],
+        "v": [
+          9.35,
+          11.0
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "plaza_ne_gap",
+        "u": [
+          98.1,
+          107.9
+        ],
+        "v": [
+          9.35,
+          55.0
+        ],
+        "z": 0.145
+      },
+      {
+        "id": "plaza_fp02_apron",
+        "u": [
+          107.9,
+          146.8
+        ],
+        "v": [
+          9.35,
+          11.2
+        ],
+        "z": 0.145
+      }
+    ],
+    "parkingBays": [
+      {
+        "side": 1,
+        "u": [
+          -141.0,
+          -113.0
+        ]
+      },
+      {
+        "side": 1,
+        "u": [
+          -101.0,
+          -55.0
+        ]
+      },
+      {
+        "side": 1,
+        "u": [
+          -44.0,
+          -4.0
+        ]
+      },
+      {
+        "side": 1,
+        "u": [
+          10.0,
+          62.0
+        ]
+      },
+      {
+        "side": 1,
+        "u": [
+          74.0,
+          138.0
+        ]
+      },
+      {
+        "side": -1,
+        "u": [
+          -141.0,
+          -116.0
+        ]
+      },
+      {
+        "side": -1,
+        "u": [
+          -84.0,
+          -16.0
+        ]
+      },
+      {
+        "side": -1,
+        "u": [
+          -12.0,
+          28.0
+        ]
+      },
+      {
+        "side": -1,
+        "u": [
+          50.0,
+          140.0
+        ]
+      }
+    ],
+    "crosswalks": [
+      {
+        "id": "cw_qsq_e",
+        "axis": "u",
+        "pos": -146.5,
+        "span": [
+          -5.2,
+          5.2
+        ],
+        "width": 3.4
+      },
+      {
+        "id": "cw_mid",
+        "axis": "u",
+        "pos": 2.4,
+        "span": [
+          -5.2,
+          5.2
+        ],
+        "width": 3.2
+      },
+      {
+        "id": "cw_kaogu_e",
+        "axis": "u",
+        "pos": 45.8,
+        "span": [
+          -5.2,
+          5.2
+        ],
+        "width": 3.4
+      },
+      {
+        "id": "cw_zouma_w",
+        "axis": "u",
+        "pos": 147.8,
+        "span": [
+          -5.2,
+          5.2
+        ],
+        "width": 3.4
+      },
+      {
+        "id": "cw_qsq_w",
+        "axis": "u",
+        "pos": -172.0,
+        "span": [
+          -5.2,
+          5.2
+        ],
+        "width": 3.4
+      },
+      {
+        "id": "cw_qsq_n",
+        "axis": "v",
+        "pos": 8.0,
+        "span": [
+          -169.2,
+          -148.8
+        ],
+        "width": 3.8
+      },
+      {
+        "id": "cw_qsq_s",
+        "axis": "v",
+        "pos": -8.0,
+        "span": [
+          -169.2,
+          -148.8
+        ],
+        "width": 3.8
+      },
+      {
+        "id": "cw_zouma_n",
+        "axis": "v",
+        "pos": 8.0,
+        "span": [
+          150.6,
+          165.4
+        ],
+        "width": 3.4
+      },
+      {
+        "id": "cw_zouma_s",
+        "axis": "v",
+        "pos": -8.0,
+        "span": [
+          150.6,
+          165.4
+        ],
+        "width": 3.4
+      },
+      {
+        "id": "cw_kaogu_mouth",
+        "axis": "v",
+        "pos": -7.3,
+        "span": [
+          31.6,
+          41.9
+        ],
+        "width": 2.8
+      }
+    ]
+  },
+  "buildings": [
+    {
+      "id": "QSQ-MARKET",
+      "osmFpId": 8,
+      "confidence": "verified",
+      "archetype": "qingshiqiao_market",
+      "color": "e6dfcd",
+      "floors": 3,
+      "baseZ": 0.0,
+      "groundHeight": 4.45,
+      "floorHeight": 3.95,
+      "height": 12.35,
+      "ring": [
+        [
+          -187.035,
+          30.944
+        ],
+        [
+          -198.296,
+          30.323
+        ],
+        [
+          -198.182,
+          28.808
+        ],
+        [
+          -186.124,
+          10.4
+        ],
+        [
+          -172.0,
+          10.4
+        ],
+        [
+          -172.0,
+          18.691
+        ],
+        [
+          -175.088,
+          63.333
+        ],
+        [
+          -177.289,
+          63.189
+        ],
+        [
+          -188.24,
+          56.015
+        ],
+        [
+          -188.129,
+          54.177
+        ],
+        [
+          -191.4,
+          53.946
+        ],
+        [
+          -207.668,
+          43.29
+        ],
+        [
+          -206.168,
+          41.0
+        ],
+        [
+          -187.656,
+          42.205
+        ]
+      ],
+      "edgeSpecs": [
+        {
+          "match": {
+            "v_max": 12.0,
+            "normal_dir": [
+              0.0,
+              -1.0
+            ]
+          },
+          "role": "storefront",
+          "store": "mall",
+          "bays": [
+            "xinmao_seafood",
+            "lidoutang_seafood",
+            "blank_charcoal"
+          ]
+        },
+        {
+          "match": {
+            "u_min": -177.0,
+            "normal_dir": [
+              1.0,
+              0.0
+            ]
+          },
+          "role": "market_east",
+          "store": "mall",
+          "bays": [
+            "blank_charcoal",
+            "xinmao_seafood",
+            "blank_charcoal",
+            "blank_travertine",
+            "lidoutang_seafood",
+            "blank_charcoal",
+            "blank_wood",
+            "blank_charcoal"
+          ]
+        }
+      ],
+      "terrace": null,
+      "notes": "NW corner complex across 22m Qingshiqiao Ave; leaves Xuedao West completely open."
+    },
+    {
+      "id": "QSQ-NW-TOWER",
+      "osmFpId": null,
+      "confidence": "calibrated_anchor",
+      "archetype": "tower",
+      "color": "c1b6a9",
+      "floors": 15,
+      "baseZ": 0.0,
+      "groundHeight": 4.5,
+      "floorHeight": 3.55,
+      "height": 54.2,
+      "ring": [
+        [
+          -204.0,
+          32.0
+        ],
+        [
+          -182.0,
+          32.0
+        ],
+        [
+          -182.0,
+          56.0
+        ],
+        [
+          -204.0,
+          56.0
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Tall light-stone residential tower rising directly behind Qingshiqiao Market in f-0221 & f-0226."
+    },
+    {
+      "id": "QSQ-SW-BLOCK",
+      "osmFpId": null,
+      "confidence": "unverified_mass",
+      "archetype": "bay_residential",
+      "color": "c8bfb0",
+      "floors": 7,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.25,
+      "height": 23.9,
+      "ring": [
+        [
+          -204.0,
+          -48.0
+        ],
+        [
+          -175.0,
+          -48.0
+        ],
+        [
+          -175.0,
+          -11.5
+        ],
+        [
+          -204.0,
+          -11.5
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "SW quadrant corner massing across Qingshiqiao South Ave."
+    },
+    {
+      "id": "XD-S13-MARKET",
+      "osmFpId": 10,
+      "confidence": "verified",
+      "archetype": "stepped_retail",
+      "color": "ceb799",
+      "floors": 3,
+      "baseZ": 0.0,
+      "groundHeight": 4.35,
+      "floorHeight": 3.15,
+      "height": 10.65,
+      "ring": [
+        [
+          -144.2,
+          -36.256
+        ],
+        [
+          -144.2,
+          -53.607
+        ],
+        [
+          -143.441,
+          -54.766
+        ],
+        [
+          -101.105,
+          -55.244
+        ],
+        [
+          -100.719,
+          -42.708
+        ],
+        [
+          -93.31,
+          -42.768
+        ],
+        [
+          -93.25,
+          -25.511
+        ],
+        [
+          -93.25,
+          -11.2
+        ],
+        [
+          -115.428,
+          -11.2
+        ],
+        [
+          -116.202,
+          -36.883
+        ]
+      ],
+      "edgeSpecs": [
+        {
+          "match": {
+            "u_min": -117.0,
+            "v_min": -13.5,
+            "normal_dir": [
+              0.0,
+              1.0
+            ]
+          },
+          "role": "storefront",
+          "store": "market",
+          "bays": [
+            "pengpengma",
+            "yibin_bbq",
+            "caoshi",
+            "leshan_bbq",
+            "wangpo_1"
+          ]
+        },
+        {
+          "match": {
+            "u_min": -117.0,
+            "u_max": -114.0,
+            "normal_dir": [
+              -1.0,
+              0.0
+            ]
+          },
+          "role": "storefront",
+          "store": "market",
+          "bays": [
+            "blank_wood",
+            "wangpo_2",
+            "blank_charcoal"
+          ]
+        },
+        {
+          "match": {
+            "v_min": -38.0,
+            "v_max": -35.0,
+            "normal_dir": [
+              0.0,
+              1.0
+            ]
+          },
+          "role": "storefront",
+          "store": "market",
+          "bays": [
+            "meiweixuan",
+            "blank_travertine",
+            "doutangfan",
+            "blank_charcoal"
+          ]
+        }
+      ],
+      "terrace": null,
+      "notes": "Real 9-vertex stepped footprint east of Qingshiqiao South & west of 7.3m SW vehicle alley."
+    },
+    {
+      "id": "XD-S13-71DTF",
+      "osmFpId": null,
+      "confidence": "verified",
+      "archetype": "stepped_retail",
+      "color": "b65d49",
+      "floors": 2,
+      "baseZ": 0.0,
+      "groundHeight": 4.2,
+      "floorHeight": 3.2,
+      "height": 7.4,
+      "ring": [
+        [
+          -141.5,
+          -28.0
+        ],
+        [
+          -122.0,
+          -28.0
+        ],
+        [
+          -122.0,
+          -17.5
+        ],
+        [
+          -141.5,
+          -17.5
+        ]
+      ],
+      "edgeSpecs": [
+        {
+          "match": {
+            "v_min": -18.5,
+            "normal_dir": [
+              0.0,
+              1.0
+            ]
+          },
+          "role": "storefront",
+          "store": "market",
+          "bays": [
+            "blank_charcoal",
+            "meiweixuan",
+            "blank_wood"
+          ],
+          "upper_sign": {
+            "cell": "doutangfan",
+            "z": 5.55,
+            "h": 1.45,
+            "span": [
+              0.14,
+              0.86
+            ]
+          }
+        }
+      ],
+      "terrace": {
+        "v_front": -17.5,
+        "depth": 1.6,
+        "height": 0.56,
+        "steps": 4
+      },
+      "notes": "Recessed corner 2F dining hall (`美味轩` 1F + `71号豆汤饭` 2F) inside FP#10's deep tiled forecourt."
+    },
+    {
+      "id": "XD-S11-RES",
+      "osmFpId": 5,
+      "confidence": "verified",
+      "archetype": "bay_residential",
+      "color": "c5ac92",
+      "floors": 6,
+      "baseZ": 0.0,
+      "groundHeight": 4.35,
+      "floorHeight": 3.18,
+      "height": 20.25,
+      "ring": [
+        [
+          -85.912,
+          -12.8
+        ],
+        [
+          -85.751,
+          -24.307
+        ],
+        [
+          -41.003,
+          -23.246
+        ],
+        [
+          -41.164,
+          -12.8
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "6F residential block behind west half of Chuangzhiyuan cultural wall; separated from S13 by 7.3m SW alley."
+    },
+    {
+      "id": "XD-S08-RES",
+      "osmFpId": 4,
+      "confidence": "verified",
+      "archetype": "bay_residential",
+      "color": "dbc8b4",
+      "floors": 7,
+      "baseZ": 0.0,
+      "groundHeight": 4.35,
+      "floorHeight": 3.18,
+      "height": 23.43,
+      "ring": [
+        [
+          -13.663,
+          -12.6
+        ],
+        [
+          -38.882,
+          -12.6
+        ],
+        [
+          -38.869,
+          -23.69
+        ],
+        [
+          -13.221,
+          -23.471
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "7F residential block behind east half of Chuangzhiyuan cultural wall, leaving real 2.1m gate gap at u=-40."
+    },
+    {
+      "id": "XD-S-REAR13",
+      "osmFpId": 13,
+      "confidence": "calibrated_anchor",
+      "archetype": "office",
+      "color": "c6bbae",
+      "floors": 5,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.28,
+      "height": 17.52,
+      "ring": [
+        [
+          -1.663,
+          -21.428
+        ],
+        [
+          -3.945,
+          -21.694
+        ],
+        [
+          -4.392,
+          -41.638
+        ],
+        [
+          -1.828,
+          -41.801
+        ],
+        [
+          -1.977,
+          -42.513
+        ],
+        [
+          28.369,
+          -42.902
+        ],
+        [
+          28.236,
+          -41.761
+        ],
+        [
+          29.5,
+          -41.812
+        ],
+        [
+          29.5,
+          -22.071
+        ],
+        [
+          28.253,
+          -22.098
+        ],
+        [
+          28.268,
+          -20.246
+        ],
+        [
+          -1.796,
+          -20.287
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Real OSM rear courtyard wing behind Taolin / Yuangong / Wona streetfront buildings."
+    },
+    {
+      "id": "S-WONA",
+      "osmFpId": null,
+      "confidence": "verified",
+      "archetype": "hotel_portico",
+      "color": "babec0",
+      "floors": 5,
+      "baseZ": 0.0,
+      "groundHeight": 4.5,
+      "floorHeight": 3.45,
+      "height": 18.3,
+      "ring": [
+        [
+          -13.0,
+          -20.2
+        ],
+        [
+          1.5,
+          -20.2
+        ],
+        [
+          1.5,
+          -9.65
+        ],
+        [
+          -13.0,
+          -9.65
+        ]
+      ],
+      "edgeSpecs": [
+        {
+          "match": {
+            "normal_dir": [
+              0.0,
+              1.0
+            ]
+          },
+          "role": "storefront",
+          "store": "hotel",
+          "bays": [
+            "blank_charcoal",
+            "wona_wing",
+            "wona_hotel",
+            "wona_wing"
+          ],
+          "portico": {
+            "reach": 2.82,
+            "z": 3.04,
+            "span": [
+              0.1,
+              0.92
+            ]
+          }
+        }
+      ],
+      "terrace": null,
+      "notes": "西旅万澳酒店 5F front wing with projecting dark entrance canopy."
+    },
+    {
+      "id": "S-YUANGONG",
+      "osmFpId": null,
+      "confidence": "verified",
+      "archetype": "vertical_fin_commercial",
+      "color": "dbd6ce",
+      "floors": 5,
+      "baseZ": 0.0,
+      "groundHeight": 4.5,
+      "floorHeight": 3.45,
+      "height": 18.3,
+      "ring": [
+        [
+          1.5,
+          -20.2
+        ],
+        [
+          14.5,
+          -20.2
+        ],
+        [
+          14.5,
+          -9.55
+        ],
+        [
+          1.5,
+          -9.55
+        ]
+      ],
+      "edgeSpecs": [
+        {
+          "match": {
+            "normal_dir": [
+              0.0,
+              1.0
+            ]
+          },
+          "role": "storefront",
+          "store": "market",
+          "bays": [
+            "blank_wood",
+            "yuangong",
+            "blank_travertine"
+          ]
+        }
+      ],
+      "terrace": null,
+      "notes": "缘贡川菜馆 crisp off-white vertical-fin facade (f-0095)."
+    },
+    {
+      "id": "S-TAOLIN",
+      "osmFpId": null,
+      "confidence": "verified",
+      "archetype": "arched_commercial",
+      "color": "c89884",
+      "floors": 6,
+      "baseZ": 0.0,
+      "groundHeight": 4.5,
+      "floorHeight": 3.45,
+      "height": 21.75,
+      "ring": [
+        [
+          14.5,
+          -20.2
+        ],
+        [
+          29.5,
+          -20.2
+        ],
+        [
+          29.5,
+          -9.65
+        ],
+        [
+          14.5,
+          -9.65
+        ]
+      ],
+      "edgeSpecs": [
+        {
+          "match": {
+            "normal_dir": [
+              0.0,
+              1.0
+            ]
+          },
+          "role": "storefront",
+          "store": "arches",
+          "bays": [
+            "taolin_1",
+            "blank_charcoal",
+            "taolin_2",
+            "blank_charcoal"
+          ]
+        },
+        {
+          "match": {
+            "normal_dir": [
+              1.0,
+              0.0
+            ]
+          },
+          "role": "storefront",
+          "store": "arches",
+          "bays": [
+            "blank_charcoal",
+            "taolin_1"
+          ]
+        }
+      ],
+      "terrace": null,
+      "notes": "饕林·小河帮川菜 6F arched salmon facade directly WEST of Kaogu St (f-0072 & f-0355)."
+    },
+    {
+      "id": "SCST-EAST-WING",
+      "osmFpId": 12,
+      "confidence": "verified",
+      "archetype": "office",
+      "color": "d9bfaf",
+      "floors": 4,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 14.75,
+      "ring": [
+        [
+          146.5,
+          -27.543
+        ],
+        [
+          145.961,
+          -19.919
+        ],
+        [
+          138.404,
+          -20.571
+        ],
+        [
+          141.599,
+          -65.763
+        ],
+        [
+          146.5,
+          -65.341
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "SCST East courtyard wing (OSM 11.16m+ height)."
+    },
+    {
+      "id": "SCST-ROTUNDA",
+      "osmFpId": 21,
+      "confidence": "verified",
+      "archetype": "rotunda_office",
+      "color": "ded4c4",
+      "floors": 5,
+      "baseZ": 0.0,
+      "groundHeight": 4.68,
+      "floorHeight": 3.6,
+      "height": 19.08,
+      "ring": [
+        [
+          112.234,
+          -49.994
+        ],
+        [
+          114.664,
+          -49.017
+        ],
+        [
+          118.398,
+          -45.342
+        ],
+        [
+          119.717,
+          -40.794
+        ],
+        [
+          119.451,
+          -38.512
+        ],
+        [
+          118.473,
+          -36.082
+        ],
+        [
+          114.799,
+          -32.347
+        ],
+        [
+          112.384,
+          -31.473
+        ],
+        [
+          107.109,
+          -31.857
+        ],
+        [
+          103.093,
+          -35.102
+        ],
+        [
+          101.937,
+          -37.087
+        ],
+        [
+          101.181,
+          -42.495
+        ],
+        [
+          101.877,
+          -44.496
+        ],
+        [
+          105.121,
+          -48.512
+        ],
+        [
+          107.537,
+          -49.386
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "15-vertex SCST courtyard cylindrical glass/stone hall seen behind yellow ginkgos in f-0020."
+    },
+    {
+      "id": "SCST-MAIN-SLAB",
+      "osmFpId": 25,
+      "confidence": "verified",
+      "archetype": "office",
+      "color": "d5c2b2",
+      "floors": 7,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.62,
+      "height": 26.12,
+      "ring": [
+        [
+          114.662,
+          -66.827
+        ],
+        [
+          114.782,
+          -52.01
+        ],
+        [
+          59.514,
+          -50.136
+        ],
+        [
+          59.069,
+          -52.27
+        ],
+        [
+          54.654,
+          -52.091
+        ],
+        [
+          54.267,
+          -64.627
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "7F (26.16m OSM) main Science & Technology Department slab 50m back from street."
+    },
+    {
+      "id": "XD-N-NW11",
+      "osmFpId": 11,
+      "confidence": "verified",
+      "archetype": "stepped_retail",
+      "color": "c5b398",
+      "floors": 5,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.2,
+      "height": 17.2,
+      "ring": [
+        [
+          -140.138,
+          33.413
+        ],
+        [
+          -126.743,
+          33.589
+        ],
+        [
+          -126.967,
+          23.617
+        ],
+        [
+          -111.009,
+          23.63
+        ],
+        [
+          -111.11,
+          46.285
+        ],
+        [
+          -123.363,
+          46.242
+        ],
+        [
+          -123.525,
+          61.489
+        ],
+        [
+          -135.778,
+          61.446
+        ],
+        [
+          -135.484,
+          45.058
+        ],
+        [
+          -144.3,
+          45.13
+        ],
+        [
+          -144.3,
+          16.995
+        ],
+        [
+          -144.274,
+          15.351
+        ],
+        [
+          -117.914,
+          15.422
+        ],
+        [
+          -117.721,
+          21.689
+        ],
+        [
+          -139.947,
+          21.87
+        ]
+      ],
+      "edgeSpecs": [
+        {
+          "match": {
+            "v_max": 17.0,
+            "normal_dir": [
+              0.0,
+              -1.0
+            ]
+          },
+          "role": "storefront",
+          "store": "retail",
+          "bays": [
+            "fengapo",
+            "blank_travertine",
+            "yanjiu",
+            "bafangyuan",
+            "blank_charcoal"
+          ]
+        }
+      ],
+      "terrace": null,
+      "notes": "14-vertex NW courtyard compound behind 5.4m tiled forecourt plaza."
+    },
+    {
+      "id": "XD-N-TERRACE09",
+      "osmFpId": 9,
+      "confidence": "verified",
+      "archetype": "bay_residential",
+      "color": "a29385",
+      "floors": 6,
+      "baseZ": 0.48,
+      "groundHeight": 4.3,
+      "floorHeight": 3.18,
+      "height": 20.2,
+      "ring": [
+        [
+          -53.119,
+          11.4
+        ],
+        [
+          -52.881,
+          23.015
+        ],
+        [
+          -101.896,
+          22.843
+        ],
+        [
+          -102.135,
+          11.4
+        ]
+      ],
+      "edgeSpecs": [
+        {
+          "match": {
+            "normal_dir": [
+              0.0,
+              -1.0
+            ]
+          },
+          "role": "storefront",
+          "store": "retail",
+          "bays": [
+            "bukou_massage",
+            "sanli_hotel",
+            "shuijingshi",
+            "jinlong",
+            "hongfa_glass",
+            "zhushi_hardware",
+            "shidaimeishi",
+            "tiane_laundry",
+            "deyou"
+          ]
+        }
+      ],
+      "terrace": {
+        "v_front": 11.4,
+        "depth": 1.85,
+        "height": 0.48,
+        "steps": 4
+      },
+      "notes": "6F block on 4-step raised sidewalk terrace (f-0315 & f-0250)."
+    },
+    {
+      "id": "XD-N-EDU03",
+      "osmFpId": 3,
+      "confidence": "verified",
+      "archetype": "office_colonnade",
+      "color": "c7afa2",
+      "floors": 6,
+      "baseZ": 0.0,
+      "groundHeight": 4.5,
+      "floorHeight": 3.55,
+      "height": 22.25,
+      "ring": [
+        [
+          -70.824,
+          24.158
+        ],
+        [
+          -70.955,
+          43.11
+        ],
+        [
+          -31.912,
+          43.505
+        ],
+        [
+          -31.527,
+          38.23
+        ],
+        [
+          -13.998,
+          38.657
+        ],
+        [
+          -14.016,
+          18.995
+        ],
+        [
+          -45.65,
+          18.54
+        ],
+        [
+          -45.311,
+          11.6
+        ],
+        [
+          -0.711,
+          11.6
+        ],
+        [
+          -1.001,
+          60.067
+        ],
+        [
+          -10.692,
+          59.861
+        ],
+        [
+          -10.93,
+          48.036
+        ],
+        [
+          -32.015,
+          48.35
+        ],
+        [
+          -32.103,
+          55.048
+        ],
+        [
+          -70.006,
+          54.785
+        ],
+        [
+          -69.827,
+          59.201
+        ],
+        [
+          -80.659,
+          58.861
+        ],
+        [
+          -80.515,
+          23.952
+        ]
+      ],
+      "edgeSpecs": [
+        {
+          "match": {
+            "v_max": 14.0,
+            "normal_dir": [
+              0.0,
+              -1.0
+            ]
+          },
+          "role": "colonnade"
+        }
+      ],
+      "terrace": null,
+      "notes": "18-vertex U-shaped courtyard building for 四川省教育厅 / 智慧教育大脑运行指挥中心 (f-0385)."
+    },
+    {
+      "id": "XD-N-EDU-INNER",
+      "osmFpId": 16,
+      "confidence": "calibrated_anchor",
+      "archetype": "stepped_retail",
+      "color": "aca6a0",
+      "floors": 4,
+      "baseZ": 0.0,
+      "groundHeight": 4.3,
+      "floorHeight": 3.2,
+      "height": 13.9,
+      "ring": [
+        [
+          -47.739,
+          24.541
+        ],
+        [
+          -36.626,
+          24.451
+        ],
+        [
+          -36.536,
+          35.563
+        ],
+        [
+          -48.078,
+          35.372
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Inner courtyard building visible through 四川省教育报刊社 portal gate."
+    },
+    {
+      "id": "XD-N-EAST07",
+      "osmFpId": 7,
+      "confidence": "verified",
+      "archetype": "grid_office",
+      "color": "d5d2cc",
+      "floors": 6,
+      "baseZ": 0.0,
+      "groundHeight": 4.5,
+      "floorHeight": 3.5,
+      "height": 22.0,
+      "ring": [
+        [
+          65.3,
+          31.032
+        ],
+        [
+          6.478,
+          33.647
+        ],
+        [
+          5.6,
+          11.891
+        ],
+        [
+          5.6,
+          11.568
+        ],
+        [
+          63.981,
+          10.6
+        ]
+      ],
+      "edgeSpecs": [
+        {
+          "match": {
+            "u_max": 27.0,
+            "normal_dir": [
+              0.0,
+              -1.0
+            ]
+          },
+          "role": "storefront",
+          "store": "hotel",
+          "bays": [
+            "jinhuang_tea",
+            "blank_travertine",
+            "huigui_beauty",
+            "blank_travertine"
+          ]
+        }
+      ],
+      "terrace": null,
+      "notes": "Light-stone modern grid corner east of 6.3m mid-North access lane (f-0385 center)."
+    },
+    {
+      "id": "XD-N-PODIUM01",
+      "osmFpId": 1,
+      "confidence": "verified",
+      "archetype": "sandstone_ribbon",
+      "color": "d0b794",
+      "floors": 3,
+      "baseZ": 0.56,
+      "groundHeight": 4.4,
+      "floorHeight": 3.75,
+      "height": 11.9,
+      "ring": [
+        [
+          97.586,
+          10.35
+        ],
+        [
+          98.076,
+          18.0
+        ],
+        [
+          70.872,
+          18.0
+        ],
+        [
+          70.382,
+          10.35
+        ]
+      ],
+      "edgeSpecs": [
+        {
+          "match": {
+            "normal_dir": [
+              0.0,
+              -1.0
+            ]
+          },
+          "role": "storefront",
+          "store": "corner",
+          "bays": [
+            "sports_lottery",
+            "sorona",
+            "xingaobang",
+            "lifa_tools",
+            "huaman",
+            "laolinju"
+          ]
+        }
+      ],
+      "terrace": {
+        "v_front": 10.35,
+        "depth": 1.0,
+        "height": 0.56,
+        "steps": 5
+      },
+      "notes": "3F warm sandstone ribbon-window podium on 5-step sidewalk terrace (f-0002 right)."
+    },
+    {
+      "id": "XD-N-TOWER14",
+      "osmFpId": 14,
+      "confidence": "calibrated_anchor",
+      "archetype": "office",
+      "color": "c5bbb0",
+      "floors": 9,
+      "baseZ": 0.0,
+      "groundHeight": 4.5,
+      "floorHeight": 3.45,
+      "height": 32.1,
+      "ring": [
+        [
+          87.305,
+          20.879
+        ],
+        [
+          99.855,
+          22.345
+        ],
+        [
+          95.844,
+          54.721
+        ],
+        [
+          83.293,
+          53.256
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Recessed 9F building rising directly behind 3F sandstone podium FP#01."
+    },
+    {
+      "id": "XD-N-EAST02",
+      "osmFpId": 2,
+      "confidence": "verified",
+      "archetype": "sandstone_ribbon",
+      "color": "b9a99b",
+      "floors": 7,
+      "baseZ": 0.0,
+      "groundHeight": 4.45,
+      "floorHeight": 3.4,
+      "height": 24.85,
+      "ring": [
+        [
+          146.2,
+          10.3
+        ],
+        [
+          146.2,
+          44.981
+        ],
+        [
+          107.859,
+          42.94
+        ],
+        [
+          110.418,
+          10.3
+        ]
+      ],
+      "edgeSpecs": [
+        {
+          "match": {
+            "normal_dir": [
+              0.0,
+              -1.0
+            ]
+          },
+          "role": "storefront",
+          "store": "retail",
+          "bays": [
+            "blank_travertine",
+            "deyou",
+            "print_green",
+            "jinhua_dental",
+            "kuaiyin_ad",
+            "kaisuo_hardware",
+            "liunuo_dessert",
+            "yuxu_qingbai"
+          ]
+        }
+      ],
+      "terrace": null,
+      "notes": "NE 7F apartment/commercial block extending to Zouma St intersection with dark-stone NE wing (f-0518)."
+    },
+    {
+      "id": "OSM-FP00",
+      "osmFpId": 0,
+      "confidence": "calibrated_anchor",
+      "archetype": "tower",
+      "color": "c5b7a8",
+      "floors": 12,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 42.35,
+      "ring": [
+        [
+          182.751,
+          -33.897
+        ],
+        [
+          181.316,
+          -3.058
+        ],
+        [
+          169.6,
+          14.829
+        ],
+        [
+          169.6,
+          -4.105
+        ],
+        [
+          171.208,
+          -34.088
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#00 (osm_h=44.16m, rendered 42.4m)."
+    },
+    {
+      "id": "OSM-FP15",
+      "osmFpId": 15,
+      "confidence": "calibrated_anchor",
+      "archetype": "bay_residential",
+      "color": "c5b7a8",
+      "floors": 5,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 18.2,
+      "ring": [
+        [
+          203.254,
+          -36.551
+        ],
+        [
+          193.121,
+          -21.082
+        ],
+        [
+          185.701,
+          -21.525
+        ],
+        [
+          186.425,
+          -37.631
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#15 (osm_h=5.16m, rendered 18.2m)."
+    },
+    {
+      "id": "OSM-FP17",
+      "osmFpId": 17,
+      "confidence": "calibrated_anchor",
+      "archetype": "bay_residential",
+      "color": "bdbcb7",
+      "floors": 7,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 25.1,
+      "ring": [
+        [
+          -18.543,
+          -47.223
+        ],
+        [
+          -18.644,
+          -24.567
+        ],
+        [
+          -31.327,
+          -24.891
+        ],
+        [
+          -31.226,
+          -47.547
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#17 (osm_h=5.16m, rendered 25.1m)."
+    },
+    {
+      "id": "OSM-FP18",
+      "osmFpId": 18,
+      "confidence": "calibrated_anchor",
+      "archetype": "bay_residential",
+      "color": "c7bcae",
+      "floors": 6,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 21.65,
+      "ring": [
+        [
+          -36.383,
+          -50.925
+        ],
+        [
+          -37.462,
+          -25.839
+        ],
+        [
+          -51.716,
+          -26.578
+        ],
+        [
+          -50.637,
+          -51.664
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#18 (osm_h=5.16m, rendered 21.6m)."
+    },
+    {
+      "id": "OSM-FP19",
+      "osmFpId": 19,
+      "confidence": "calibrated_anchor",
+      "archetype": "bay_residential",
+      "color": "b8b4ac",
+      "floors": 5,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 18.2,
+      "ring": [
+        [
+          -54.563,
+          -43.795
+        ],
+        [
+          -55.287,
+          -27.689
+        ],
+        [
+          -85.366,
+          -29.582
+        ],
+        [
+          -84.642,
+          -45.688
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#19 (osm_h=5.16m, rendered 18.2m)."
+    },
+    {
+      "id": "OSM-FP20",
+      "osmFpId": 20,
+      "confidence": "calibrated_anchor",
+      "archetype": "office",
+      "color": "c5b7a8",
+      "floors": 4,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 14.75,
+      "ring": [
+        [
+          -105.822,
+          30.712
+        ],
+        [
+          -91.997,
+          31.169
+        ],
+        [
+          -91.905,
+          60.093
+        ],
+        [
+          -106.011,
+          60.065
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#20 (osm_h=5.16m, rendered 14.8m)."
+    },
+    {
+      "id": "OSM-FP22",
+      "osmFpId": 22,
+      "confidence": "calibrated_anchor",
+      "archetype": "office",
+      "color": "bdbcb7",
+      "floors": 6,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 21.65,
+      "ring": [
+        [
+          67.277,
+          63.644
+        ],
+        [
+          14.439,
+          66.496
+        ],
+        [
+          13.103,
+          42.284
+        ],
+        [
+          65.941,
+          39.433
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#22 (osm_h=5.16m, rendered 21.6m)."
+    },
+    {
+      "id": "OSM-FP23",
+      "osmFpId": 23,
+      "confidence": "calibrated_anchor",
+      "archetype": "tower",
+      "color": "c7bcae",
+      "floors": 7,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 25.1,
+      "ring": [
+        [
+          202.236,
+          -46.848
+        ],
+        [
+          195.61,
+          -46.967
+        ],
+        [
+          195.877,
+          -49.249
+        ],
+        [
+          192.454,
+          -49.648
+        ],
+        [
+          192.635,
+          -53.137
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#23 (osm_h=26.16m, rendered 25.1m)."
+    },
+    {
+      "id": "OSM-FP24",
+      "osmFpId": 24,
+      "confidence": "calibrated_anchor",
+      "archetype": "office",
+      "color": "b8b4ac",
+      "floors": 4,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 14.75,
+      "ring": [
+        [
+          141.046,
+          58.422
+        ],
+        [
+          127.31,
+          79.393
+        ],
+        [
+          99.595,
+          78.058
+        ],
+        [
+          100.349,
+          65.655
+        ],
+        [
+          124.724,
+          66.882
+        ],
+        [
+          126.129,
+          46.923
+        ],
+        [
+          141.524,
+          47.796
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#24 (osm_h=5.16m, rendered 14.8m)."
+    },
+    {
+      "id": "OSM-FP26",
+      "osmFpId": 26,
+      "confidence": "calibrated_anchor",
+      "archetype": "bay_residential",
+      "color": "d2cabd",
+      "floors": 6,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 21.65,
+      "ring": [
+        [
+          -59.602,
+          -50.166
+        ],
+        [
+          -83.117,
+          -50.83
+        ],
+        [
+          -82.496,
+          -62.091
+        ],
+        [
+          -59.262,
+          -60.998
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#26 (osm_h=5.16m, rendered 21.6m)."
+    },
+    {
+      "id": "OSM-FP27",
+      "osmFpId": 27,
+      "confidence": "unverified_mass",
+      "archetype": "bay_residential",
+      "color": "bdbcb7",
+      "floors": 5,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 18.2,
+      "ring": [
+        [
+          -38.549,
+          -71.995
+        ],
+        [
+          -38.429,
+          -57.177
+        ],
+        [
+          -53.957,
+          -56.909
+        ],
+        [
+          -54.359,
+          -71.296
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#27 (osm_h=5.16m, rendered 18.2m)."
+    },
+    {
+      "id": "OSM-FP28",
+      "osmFpId": 28,
+      "confidence": "unverified_mass",
+      "archetype": "bay_residential",
+      "color": "c7bcae",
+      "floors": 4,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 14.75,
+      "ring": [
+        [
+          -7.535,
+          -60.278
+        ],
+        [
+          -31.91,
+          -61.505
+        ],
+        [
+          -31.437,
+          -73.477
+        ],
+        [
+          -7.492,
+          -72.532
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#28 (osm_h=5.16m, rendered 14.8m)."
+    },
+    {
+      "id": "OSM-FP29",
+      "osmFpId": 29,
+      "confidence": "unverified_mass",
+      "archetype": "bay_residential",
+      "color": "b8b4ac",
+      "floors": 7,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 25.1,
+      "ring": [
+        [
+          29.4,
+          -73.08
+        ],
+        [
+          29.4,
+          -61.951
+        ],
+        [
+          -6.113,
+          -60.574
+        ],
+        [
+          -6.633,
+          -71.969
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#29 (osm_h=5.16m, rendered 25.1m)."
+    },
+    {
+      "id": "OSM-FP30",
+      "osmFpId": 30,
+      "confidence": "unverified_mass",
+      "archetype": "office",
+      "color": "c5b7a8",
+      "floors": 6,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 21.65,
+      "ring": [
+        [
+          -91.726,
+          64.508
+        ],
+        [
+          -91.325,
+          78.896
+        ],
+        [
+          -117.536,
+          79.536
+        ],
+        [
+          -117.657,
+          64.719
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#30 (osm_h=5.16m, rendered 21.6m)."
+    },
+    {
+      "id": "OSM-FP31",
+      "osmFpId": 31,
+      "confidence": "unverified_mass",
+      "archetype": "office",
+      "color": "d2cabd",
+      "floors": 5,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 18.2,
+      "ring": [
+        [
+          -79.604,
+          83.502
+        ],
+        [
+          -79.294,
+          68.967
+        ],
+        [
+          -24.856,
+          70.234
+        ],
+        [
+          -25.313,
+          84.059
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#31 (osm_h=5.16m, rendered 18.2m)."
+    },
+    {
+      "id": "OSM-FP32",
+      "osmFpId": 32,
+      "confidence": "unverified_mass",
+      "archetype": "office",
+      "color": "bdbcb7",
+      "floors": 4,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 14.75,
+      "ring": [
+        [
+          64.776,
+          89.027
+        ],
+        [
+          22.161,
+          87.52
+        ],
+        [
+          22.589,
+          69.991
+        ],
+        [
+          65.204,
+          71.498
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#32 (osm_h=5.16m, rendered 14.8m)."
+    },
+    {
+      "id": "OSM-FP33",
+      "osmFpId": 33,
+      "confidence": "unverified_mass",
+      "archetype": "bay_residential",
+      "color": "c7bcae",
+      "floors": 7,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 25.1,
+      "ring": [
+        [
+          -78.903,
+          -128.517
+        ],
+        [
+          -60.932,
+          -143.766
+        ],
+        [
+          -49.284,
+          -130.61
+        ],
+        [
+          -55.936,
+          -125.142
+        ],
+        [
+          -51.194,
+          -120.193
+        ],
+        [
+          -42.017,
+          -77.951
+        ],
+        [
+          -56.656,
+          -73.415
+        ],
+        [
+          -69.552,
+          -117.48
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#33 (osm_h=5.16m, rendered 25.1m)."
+    },
+    {
+      "id": "OSM-FP34",
+      "osmFpId": 34,
+      "confidence": "unverified_mass",
+      "archetype": "bay_residential",
+      "color": "b8b4ac",
+      "floors": 6,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 21.65,
+      "ring": [
+        [
+          -115.03,
+          -98.141
+        ],
+        [
+          -115.246,
+          -94.596
+        ],
+        [
+          -108.548,
+          -94.508
+        ],
+        [
+          -109.242,
+          -74.698
+        ],
+        [
+          -129.468,
+          -73.821
+        ],
+        [
+          -129.446,
+          -76.132
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#34 (osm_h=5.16m, rendered 21.6m)."
+    },
+    {
+      "id": "OSM-FP35",
+      "osmFpId": 35,
+      "confidence": "unverified_mass",
+      "archetype": "office",
+      "color": "c5b7a8",
+      "floors": 5,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 18.2,
+      "ring": [
+        [
+          -144.4,
+          76.043
+        ],
+        [
+          -131.954,
+          76.233
+        ],
+        [
+          -132.233,
+          92.7
+        ],
+        [
+          -144.4,
+          84.73
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#35 (osm_h=5.16m, rendered 18.2m)."
+    },
+    {
+      "id": "OSM-FP37",
+      "osmFpId": 37,
+      "confidence": "unverified_mass",
+      "archetype": "bay_residential",
+      "color": "bdbcb7",
+      "floors": 7,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 25.1,
+      "ring": [
+        [
+          29.4,
+          -84.011
+        ],
+        [
+          -7.005,
+          -82.652
+        ],
+        [
+          -7.243,
+          -94.476
+        ],
+        [
+          29.4,
+          -95.844
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#37 (osm_h=5.16m, rendered 25.1m)."
+    },
+    {
+      "id": "OSM-FP38",
+      "osmFpId": 38,
+      "confidence": "unverified_mass",
+      "archetype": "office",
+      "color": "c7bcae",
+      "floors": 6,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 21.65,
+      "ring": [
+        [
+          -113.134,
+          105.21
+        ],
+        [
+          -118.07,
+          101.977
+        ],
+        [
+          -117.594,
+          89.938
+        ],
+        [
+          -80.106,
+          91.77
+        ],
+        [
+          -80.979,
+          107.166
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#38 (osm_h=5.16m, rendered 21.6m)."
+    },
+    {
+      "id": "OSM-FP39",
+      "osmFpId": 39,
+      "confidence": "unverified_mass",
+      "archetype": "bay_residential",
+      "color": "b8b4ac",
+      "floors": 5,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 18.2,
+      "ring": [
+        [
+          117.658,
+          -102.247
+        ],
+        [
+          125.384,
+          -97.186
+        ],
+        [
+          125.282,
+          -92.418
+        ],
+        [
+          64.576,
+          -93.492
+        ],
+        [
+          64.782,
+          -103.182
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#39 (osm_h=5.16m, rendered 18.2m)."
+    },
+    {
+      "id": "OSM-FP40",
+      "osmFpId": 40,
+      "confidence": "unverified_mass",
+      "archetype": "office",
+      "color": "c5b7a8",
+      "floors": 4,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 14.75,
+      "ring": [
+        [
+          96.546,
+          106.151
+        ],
+        [
+          97.167,
+          94.89
+        ],
+        [
+          116.859,
+          95.349
+        ],
+        [
+          109.543,
+          106.518
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#40 (osm_h=5.16m, rendered 14.8m)."
+    },
+    {
+      "id": "OSM-FP41",
+      "osmFpId": 41,
+      "confidence": "unverified_mass",
+      "archetype": "bay_residential",
+      "color": "d2cabd",
+      "floors": 7,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 25.1,
+      "ring": [
+        [
+          -30.554,
+          -122.641
+        ],
+        [
+          26.152,
+          -122.959
+        ],
+        [
+          26.45,
+          -103.726
+        ],
+        [
+          -30.107,
+          -102.697
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#41 (osm_h=5.16m, rendered 25.1m)."
+    },
+    {
+      "id": "OSM-FP42",
+      "osmFpId": 42,
+      "confidence": "unverified_mass",
+      "archetype": "bay_residential",
+      "color": "bdbcb7",
+      "floors": 6,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 21.65,
+      "ring": [
+        [
+          -111.493,
+          -103.542
+        ],
+        [
+          -100.805,
+          -119.86
+        ],
+        [
+          -87.259,
+          -122.323
+        ],
+        [
+          -84.872,
+          -109.091
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#42 (osm_h=5.16m, rendered 21.6m)."
+    },
+    {
+      "id": "OSM-FP43",
+      "osmFpId": 43,
+      "confidence": "unverified_mass",
+      "archetype": "office",
+      "color": "c7bcae",
+      "floors": 5,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 18.2,
+      "ring": [
+        [
+          -18.859,
+          159.522
+        ],
+        [
+          -31.439,
+          158.72
+        ],
+        [
+          -61.346,
+          139.131
+        ],
+        [
+          -59.065,
+          103.711
+        ],
+        [
+          -15.872,
+          106.209
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#43 (osm_h=5.16m, rendered 18.2m)."
+    },
+    {
+      "id": "OSM-FP44",
+      "osmFpId": 44,
+      "confidence": "unverified_mass",
+      "archetype": "office",
+      "color": "b8b4ac",
+      "floors": 4,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 14.75,
+      "ring": [
+        [
+          43.249,
+          105.017
+        ],
+        [
+          106.027,
+          111.886
+        ],
+        [
+          73.576,
+          161.43
+        ],
+        [
+          37.832,
+          157.352
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#44 (osm_h=5.16m, rendered 14.8m)."
+    },
+    {
+      "id": "OSM-FP45",
+      "osmFpId": 45,
+      "confidence": "unverified_mass",
+      "archetype": "office",
+      "color": "c5b7a8",
+      "floors": 7,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 25.1,
+      "ring": [
+        [
+          -4.787,
+          120.225
+        ],
+        [
+          26.003,
+          121.97
+        ],
+        [
+          24.14,
+          155.753
+        ],
+        [
+          -7.08,
+          153.727
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#45 (osm_h=5.16m, rendered 25.1m)."
+    },
+    {
+      "id": "OSM-FP46",
+      "osmFpId": 46,
+      "confidence": "unverified_mass",
+      "archetype": "bay_residential",
+      "color": "d2cabd",
+      "floors": 6,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 21.65,
+      "ring": [
+        [
+          46.673,
+          -122.413
+        ],
+        [
+          47.013,
+          -133.244
+        ],
+        [
+          70.811,
+          -132.931
+        ],
+        [
+          80.551,
+          -126.552
+        ],
+        [
+          80.59,
+          -121.691
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#46 (osm_h=5.16m, rendered 21.6m)."
+    },
+    {
+      "id": "OSM-FP49",
+      "osmFpId": 49,
+      "confidence": "unverified_mass",
+      "archetype": "bay_residential",
+      "color": "b8b4ac",
+      "floors": 7,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 25.1,
+      "ring": [
+        [
+          51.087,
+          -140.402
+        ],
+        [
+          51.117,
+          -145.831
+        ],
+        [
+          59.728,
+          -140.191
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#49 (osm_h=5.16m, rendered 25.1m)."
+    },
+    {
+      "id": "OSM-FP50",
+      "osmFpId": 50,
+      "confidence": "unverified_mass",
+      "archetype": "bay_residential",
+      "color": "c5b7a8",
+      "floors": 6,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 21.65,
+      "ring": [
+        [
+          26.985,
+          -161.638
+        ],
+        [
+          26.637,
+          -150.889
+        ],
+        [
+          14.665,
+          -151.362
+        ],
+        [
+          14.729,
+          -169.665
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#50 (osm_h=5.16m, rendered 21.6m)."
+    },
+    {
+      "id": "OSM-FP52",
+      "osmFpId": 52,
+      "confidence": "unverified_mass",
+      "archetype": "bay_residential",
+      "color": "bdbcb7",
+      "floors": 4,
+      "baseZ": 0.0,
+      "groundHeight": 4.4,
+      "floorHeight": 3.45,
+      "height": 14.75,
+      "ring": [
+        [
+          -48.916,
+          -199.078
+        ],
+        [
+          -45.371,
+          -204.491
+        ],
+        [
+          -38.208,
+          -204.339
+        ],
+        [
+          -34.287,
+          -201.77
+        ],
+        [
+          -34.548,
+          -193.422
+        ],
+        [
+          -49.084,
+          -193.732
+        ]
+      ],
+      "edgeSpecs": [],
+      "terrace": null,
+      "notes": "Preserved real OSM footprint FP#52 (osm_h=5.16m, rendered 14.8m)."
+    }
+  ],
+  "streetfrontFeatures": {
+    "qingshiqiaoTurret": {
+      "center": [
+        -175.2,
+        13.6
+      ],
+      "radius": 4.2,
+      "baseZ": 0.16,
+      "topZ": 12.35,
+      "floors": 3,
+      "signCell": "qingshiqiao_turret",
+      "signCenterAngleDeg": 135.0,
+      "signArcDeg": 36.0
+    },
+    "scstCompound": {
+      "wallV": -9.55,
+      "uSpan": [
+        44.2,
+        148.0
+      ],
+      "westCornerGateU": [
+        44.2,
+        50.8
+      ],
+      "fenceSpansU": [
+        [
+          50.8,
+          67.5
+        ],
+        [
+          77.5,
+          87.5
+        ],
+        [
+          116.5,
+          147.8
+        ]
+      ],
+      "mainGatehouseU": [
+        67.5,
+        77.5
+      ],
+      "graniteSignWallU": [
+        87.5,
+        116.5
+      ],
+      "graniteSignCell": "scst_wall",
+      "rotundaDrum": {
+        "center": [
+          110.4,
+          -36.5
+        ],
+        "radius": 6.4,
+        "baseZ": 4.68,
+        "topZ": 22.8,
+        "floors": 5
+      },
+      "rotundaCanopy": {
+        "centerU": 110.4,
+        "vSpan": [
+          -31.0,
+          -21.0
+        ],
+        "width": 11.5,
+        "height": 6.2
+      },
+      "ginkgosUV": [
+        [
+          56.0,
+          -15.5
+        ],
+        [
+          64.0,
+          -16.2
+        ],
+        [
+          75.0,
+          -17.5
+        ],
+        [
+          85.0,
+          -16.0
+        ],
+        [
+          95.0,
+          -15.0
+        ],
+        [
+          105.0,
+          -15.8
+        ],
+        [
+          118.0,
+          -16.2
+        ],
+        [
+          128.0,
+          -15.5
+        ],
+        [
+          135.0,
+          -17.0
+        ],
+        [
+          60.0,
+          -28.0
+        ],
+        [
+          82.0,
+          -29.0
+        ],
+        [
+          126.0,
+          -27.5
+        ]
+      ]
+    },
+    "chuangzhiyuanWall": {
+      "wallV": -9.55,
+      "westWallU": [
+        -85.6,
+        -41.4
+      ],
+      "gatehouseU": [
+        -41.4,
+        -38.6
+      ],
+      "eastWallU": [
+        -38.6,
+        -13.4
+      ],
+      "sloganSpanU": [
+        -38.6,
+        -24.5
+      ]
+    },
+    "educationCompound": {
+      "portalGateU": [
+        -52.9,
+        -45.6
+      ],
+      "portalV": 10.1,
+      "portalCell": "edu_press",
+      "hedgeWallU": [
+        -45.3,
+        -1.3
+      ],
+      "hedgeWallV": 9.55,
+      "leftSign": {
+        "cell": "edu_brain_left",
+        "u": -35.8,
+        "w": 18.6
+      },
+      "rightSign": {
+        "cell": "edu_brain_right",
+        "u": -14.2,
+        "w": 24.4
+      },
+      "plaquePierU": -44.6,
+      "stairUs": [
+        -43.4,
+        -5.8
+      ]
+    },
+    "nwCourtyardPortal": {
+      "u": [
+        -111.0,
+        -102.1
+      ],
+      "v": 11.2,
+      "height": 3.7
+    },
+    "dragonForecourtArch": {
+      "u": [
+        -117.5,
+        -114.8
+      ],
+      "v": -13.8,
+      "height": 4.1
+    },
+    "roadSigns": [
+      {
+        "u": 75.5,
+        "side": -1,
+        "cell": "road_sign_xuedao_south"
+      },
+      {
+        "u": 112.0,
+        "side": 1,
+        "cell": "road_sign_xuedao"
+      },
+      {
+        "u": -128.0,
+        "side": -1,
+        "cell": "road_sign_xuedao_south"
+      },
+      {
+        "u": 43.2,
+        "side": -1,
+        "v": -6.8,
+        "cell": "road_sign_kaogu",
+        "facing": "north"
+      }
+    ]
+  }
+}
