@@ -38,5 +38,9 @@
   "public/xuedao-astra.glb.gz": {
     "size": 2828255,
     "sha256": "cb57b035affeac03dfd6dcaebbe0b9331dc6df5f506fbb283248ca968088e39a"
+  },
+  "public/xuedao-photo.glb.gz": {
+    "size": 9866804,
+    "sha256": "24d89f57a08433331dfd8bc0f64411e86c54b9264bb8a2c9b811bcefd0a807ec"
   }
 }
