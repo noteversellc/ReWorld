@@ -215,9 +215,9 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
   overview={()=>camera(overview)} selected={shot===overview} walking={walking} movement={()=>scene.current?.movement}
   shortcuts={[0,1,3].map(i=><button key={i} type="button" disabled={!ready} aria-pressed={i===shot} onClick={()=>camera(i)}>{tr(customMode?astraShots[i]:shots[i])}</button>)}>
  <canvas {...handlers} ref={canvas} aria-label={tr('学道街共建试点')}/>
- <div className="xdBadge">{viewMode==='photo'?<><MapPin size={14} aria-hidden="true"/> {tr('学道街')}　·　{tr('COLMAP + 实景贴图实验版（待补盲区）')}</>:viewMode==='astra'?<><MapPin size={14} aria-hidden="true"/> {tr('学道街')}　·　{tr('6.3 Astra 录像复原验证版（待实景验收）')}</>:<><MapPin size={14} aria-hidden="true"/> {shot===overview?tr('学道街'):'XD-A01'}　·　{tr('估算模型，待实景核对')}</>}</div>
+ <div className="xdBadge">{viewMode==='photo'?<><MapPin size={14} aria-hidden="true"/> {tr('学道街')}　·　{tr('Astra 骨架 + 实景店招材质版（待实景验收）')}</>:viewMode==='astra'?<><MapPin size={14} aria-hidden="true"/> {tr('学道街')}　·　{tr('6.3 Astra 录像复原验证版（待实景验收）')}</>:<><MapPin size={14} aria-hidden="true"/> {shot===overview?tr('学道街'):'XD-A01'}　·　{tr('估算模型，待实景核对')}</>}</div>
  <div className="xdCompare">
-  {!standalone&&Boolean(photoAsset)&&<button type="button" aria-pressed={viewMode==='photo'} disabled={!ready||busy} onClick={()=>{scene.current?.movement.stop();if(viewMode!=='photo'){open(0);tell('')};setViewMode(m=>m==='photo'?'base':'photo')}}>{tr('实景贴图重建')}</button>}
+  {!standalone&&Boolean(photoAsset)&&<button type="button" aria-pressed={viewMode==='photo'} disabled={!ready||busy} onClick={()=>{scene.current?.movement.stop();if(viewMode!=='photo'){open(0);tell('')};setViewMode(m=>m==='photo'?'base':'photo')}}>{tr('实景店招精修')}</button>}
   {!standalone&&Boolean(astraAsset)&&<button type="button" aria-pressed={viewMode==='astra'} disabled={!ready||busy} onClick={()=>{scene.current?.movement.stop();if(viewMode!=='astra'){open(0);tell('')};setViewMode(m=>m==='astra'?'base':'astra')}}>{tr('6.3 Astra 录像复原')}</button>}
   {viewMode==='base'&&<button type="button" aria-pressed={before} onClick={()=>compare(!before)}>{before?tr('查看修改'):tr('对照原版')}</button>}
  </div>
@@ -232,7 +232,7 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
  <fieldset disabled={busy||!ready}>
  {tab===0&&customMode?<>
   <div className="xdAstraCard">
-   <p>{tr(viewMode==='photo'?'基于 8 分钟 1080p 原片经 COLMAP 位姿解算与多帧立面正射拼接贴图生成。点击底部“进入漫游”可沿街步行，也可在右上角切换对比 6.3 Astra 纯几何版与初始底图。':'基于 8 分钟实拍录像（47 帧）与底图轮廓由 GPT-6.3 Astra 重建。点击底部“进入漫游”可沿街步行，并对照下方清晰关键帧。')}</p>
+   <p>{tr(viewMode==='photo'?'以 6.3 Astra 三维建筑骨架为底座，按 8 分钟实拍原片还原真实清晰店招牌匾、创·智院文化墙与石材纹理。点击底部“进入漫游”可沿街步行，也可在右上角切换对比 6.3 Astra 纯几何版与初始底图。':'基于 8 分钟实拍录像（47 帧）与底图轮廓由 GPT-6.3 Astra 重建。点击底部“进入漫游”可沿街步行，并对照下方清晰关键帧。')}</p>
    <button type="button" onClick={()=>{scene.current?.movement.stop();setViewMode('base')}}>{tr('切回初始底图纠错')}</button>
   </div>
   {downloads}
