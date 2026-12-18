@@ -1,11 +1,11 @@
 {
   "public/lakeside.glb.gz": {
-    "size": 580427,
-    "sha256": "193cb9efdab29a0c7553db66d7da1c8caa98193bf803ec6541510c1e5f057b87"
+    "size": 963756,
+    "sha256": "a26ec79958c577fccaf6ef9ac9894f29bfa6f9da206cacae17912a51178b7ac9"
   },
   "public/districts.glb.gz": {
-    "size": 4253080,
-    "sha256": "edec327ca37a96e66f1a7e0a3bb542c2e7878d9cb166340be22b92424e2319d6"
+    "size": 4254940,
+    "sha256": "2c285e65fabebaae410ba69bb67ccccb6a8fd2aa2f0f826dc1f8bf53dd8a4b05"
   },
   "public/highland.glb.gz": {
     "size": 4746393,
@@ -20,8 +20,8 @@
     "sha256": "a5009e409ff0f7b2d19e1316fe5e2b2b4f28e4a6b79990a664be69d4e8a0e690"
   },
   "public/trees.json": {
-    "size": 153562,
-    "sha256": "b478e470c288dcd4c2bfeee0fbe1d2a9c39487222393e8f594acd59f04ea8593"
+    "size": 153963,
+    "sha256": "a07722e22dc87aa84a491480c61990044fb7657d20469a0a832dd7cc2eb74f4d"
   },
   "studio/earth.jpg": {
     "size": 1629528,

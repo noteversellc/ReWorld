@@ -64,8 +64,9 @@ export function grove(scene:T.Scene,sites:number[][]){
  }
  for(let i=0;i<246;i++){
   const t=rand()*6.283,k=1+.074*Math.sin(t*3+1)+.048*Math.sin(t*5)+.035*Math.cos(t*7)+rand()*.22
-  const x=100*k*Math.cos(t),z=-62*k*Math.sin(t)
+  const x=100*k*Math.cos(t),z=-62*k*Math.sin(t)+46*Math.max(0,-Math.sin(t))**4
   if(x< -39&&x> -85&&z< -22)continue
+  if(x> -40&&x<30&&z< -120)continue
   if(z>46&&x> -45&&x<25)continue
   if(z<0&&Math.abs(x)<54||x>45&&Math.abs(z-22)<6||Math.abs(x)>113)continue
   plant(x,z,7+rand()*9,i%5===0)

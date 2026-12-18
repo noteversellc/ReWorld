@@ -48,7 +48,7 @@ npm run studio
 
 ```sh
 uv venv --python 3.11 .venv
-uv pip install 'numpy==1.26.4' bpy==4.2.0
+uv pip install 'numpy==1.26.4' bpy==4.2.0 shapely==2.1.2
 .venv/bin/python model/campus.py
 npm run pack
 ```

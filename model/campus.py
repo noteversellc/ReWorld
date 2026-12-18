@@ -1,5 +1,6 @@
 """Run from project root with Blender 4.2 Python. X east, Y north, Z up."""
 import bpy, random, os
+import hydrology
 from math import *
 from functools import lru_cache
 bpy.ops.wm.read_factory_settings(use_empty=True)

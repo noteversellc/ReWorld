@@ -32,12 +32,12 @@ function windTexture(){
 
 const vertexShader=`
 uniform mat4 textureMatrix;
-attribute float river;
+
 varying vec4 mirror;
 varying vec3 world;
-varying float channel;
+varying float shoreDistance;
 void main(){
- channel=river;
+ shoreDistance=uv.x;
  world=(modelMatrix*vec4(position,1.)).xyz;
  mirror=textureMatrix*vec4(position,1.);
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
@@ -47,25 +47,8 @@ uniform sampler2D tDiffuse,wind;
 uniform float time,live;
 varying vec4 mirror;
 varying vec3 world;
-varying float channel;
+varying float shoreDistance;
 
-float bank(vec2 p){
- if(channel>.5)return 14.;
- if(p.x<200.){
-  vec2 q=p/vec2(85.,-50.);
-  float t=atan(q.y,q.x);
-  float r=1.+.074*sin(3.*t+1.)+.048*sin(5.*t)+.035*cos(7.*t);
-  float west=(r-length(q))*55.;
-  float inlet=1.-length((p-vec2(-63.,-66.))/vec2(11.,39.));
-  return max(west,inlet*12.);
- }
- if(p.x>1000.){
-  float u=(p.x-1287.)/133., f=max(0.,1.-u*u);
-  return max(0.,101.*f-178.-p.y);
- }
- if(p.y< -350.)return (1.-length((p-vec2(444.,-405.))/vec2(44.,26.)))*26.;
- return (1.-length((p-vec2(561.,-276.))/vec2(66.,75.)))*66.;
-}
 vec2 rings(vec2 p,float age){
  float r=length(p);
  float gap=r-age*1.17;
@@ -75,7 +58,7 @@ void main(){
  vec2 p=world.xz;
  vec3 eye=normalize(cameraPosition-world);
  float dist=distance(cameraPosition,world);
- float shore=max(0.,bank(p));
+ float shore=max(0.,shoreDistance);
  float edge=min(shore,max(0.,length(p-vec2(53.,22.))-7.65));
  vec3 swell=texture2D(wind,p*.009+vec2(.002,-.004)*time).rgb-.5;
  vec3 a=texture2D(wind,p*.042+vec2(.007,-.019)*time+swell.xy*.022).rgb-.5;
@@ -123,27 +106,14 @@ void main(){
  gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(.761,.776,.738,1.)).rgb,haze);
 }`
 
-// Reuse the exact lake triangles from the Blender export; keep the bridge decks in the opaque scene.
-function easternBasins(world:T.Group){
- const mesh=world.getObjectByName('WaterwaysRoads') as T.Mesh
- const g=mesh.geometry, pos=g.getAttribute('position'), index=g.getIndex()!
- const keep:number[]=[], water:number[]=[], channels:number[]=[]
- for(let i=0;i<index.count;i+=3){
-  const tri=[index.getX(i),index.getX(i+1),index.getX(i+2)]
-  const y=pos.getY(tri[0])
-  const canal=Math.abs(y-.59)<.0001||Math.abs(y-.585)<.0001
-  if((canal||Math.abs(y-.56)<.0001||Math.abs(y-.6)<.0001)&&tri.every(k=>pos.getY(k)===y)){
-   for(const k of tri){
-    water.push(pos.getX(k),-pos.getZ(k),0)
-    channels.push(canal?1:0)
-   }
-  }else keep.push(...tri)
- }
- g.setIndex(keep)
- const geometry=new T.BufferGeometry()
- geometry.setAttribute('river',new T.Float32BufferAttribute(channels,1))
- geometry.setAttribute('position',new T.Float32BufferAttribute(water,3))
- return geometry
+// Blender bakes shore distance into UV.x on both water meshes.
+function basin(world:T.Group,name:string){
+ const mesh=world.getObjectByName(name) as T.Mesh
+ const g=mesh.geometry
+ mesh.removeFromParent()
+ g.translate(0,-g.getAttribute('position').getY(0),0)
+ g.rotateX(Math.PI/2)
+ return g
 }
 
 // Small pockets of wind-blown leaves collect along the lake wall.
@@ -159,7 +129,7 @@ function driftingLeaves(scene:T.Scene){
  for(let i=0;i<mesh.count;i++){
   const a=[.54,1.94,2.75,3.82,4.21,5.56][i%6]+(rand()-.5)*.33
   const r=1+.074*Math.sin(3*a+1)+.048*Math.sin(5*a)+.035*Math.cos(7*a)-.015-.10*rand()**2
-  temp.position.set(85*r*Math.cos(a),.105+rand()*.008,-50*r*Math.sin(a))
+  temp.position.set(85*r*Math.cos(a),.105+rand()*.008,-50*r*Math.sin(a)+46*Math.max(0,-Math.sin(a))**4)
   temp.rotation.set(-Math.PI/2,0,rand()*6.28)
   temp.scale.setScalar(.115+rand()*.24)
   temp.updateMatrix()
@@ -204,10 +174,8 @@ export function addWater(scene:T.Scene,world:T.Group,camera:T.PerspectiveCamera)
   lake.userData.kind=height<.5?'lake':'water'
   scene.add(lake)
  }
- const west=new T.PlaneGeometry(208,192).translate(0,32,0)
- west.setAttribute('river',new T.Float32BufferAttribute([0,0,0,0],1))
- surface(west,.08)
- surface(easternBasins(world),.6)
+ surface(basin(world,'SiyuanWater'),.08)
+ surface(basin(world,'CampusRivers'),.6)
  const leaves=driftingLeaves(scene)
  return (seconds:number)=>{
   time.value=seconds

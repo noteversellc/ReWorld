@@ -7,7 +7,7 @@ const length=input.readUInt32LE(12)
 const doc=JSON.parse(input.subarray(20,20+length))
 const data=input.subarray(28+length)
 const ext='EXT_meshopt_compression'
-const core=new Set(['Lakeside','PaoLibrary','WaterwaysRoads','Courtyards','SmartGridOffice','SmartGridLab','SmartGridPlaza','LibraryPassage'])
+const core=new Set(['SiyuanWater','CampusRivers','Lakeside','PaoLibrary','WaterwaysRoads','Courtyards','SmartGridOffice','SmartGridLab','SmartGridPlaza','LibraryPassage'])
 const align=n=>4*Math.ceil(n/4)
 function chunk(type,payload,pad=0){
  const b=Buffer.alloc(8+align(payload.length),pad)

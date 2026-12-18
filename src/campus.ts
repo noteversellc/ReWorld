@@ -3,6 +3,11 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import {masonry} from './surface'
+import assets from '../model/assets.json'
+
+function campusAsset(name:'lakeside.glb.gz'|'districts.glb.gz'|'trees.json'){
+ return '/'+name+'?v='+assets[`public/${name}`].sha256
+}
 
 async function bytes(path:string){
  const response=await fetch(path)
@@ -53,16 +58,16 @@ function decode(el:HTMLElement){
 }
 export async function campus(){
  const embedded=document.getElementById('campus-model')
- const coreBytes=embedded?null:bytes('/lakeside.glb.gz')
+ const coreBytes=embedded?null:bytes(campusAsset('lakeside.glb.gz'))
  const treeData=document.getElementById('campus-trees')?.textContent
- const sites:Promise<number[][]>=treeData?Promise.resolve(JSON.parse(treeData)):fetch('/trees.json').then(r=>r.json())
+ const sites:Promise<number[][]>=treeData?Promise.resolve(JSON.parse(treeData)):fetch(campusAsset('trees.json')).then(r=>r.json())
  const file=embedded?decode(embedded):await coreBytes!
  performance.mark('core-downloaded')
  const [world,trees]=await Promise.all([model(file,'core'),sites])
  prepare(world)
  const complete=async()=>{
   const extra=document.getElementById('district-model')
-  const data=extra?decode(extra):await bytes('/districts.glb.gz')
+  const data=extra?decode(extra):await bytes(campusAsset('districts.glb.gz'))
   const rest=prepare(await model(data,'districts'))
   atriumDetails(rest)
   world.add(rest)

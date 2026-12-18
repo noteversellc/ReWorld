@@ -1,14 +1,17 @@
 """Siyuan Lake. North inlet follows the school plan west of Pao Library."""
 from mathutils import Vector
-from mathutils.geometry import tessellate_polygon
+
 
 def shore(t):
     r=1+.074*sin(t*3+1)+.048*sin(t*5)+.035*cos(t*7)
-    return 85*cos(t)*r,50*sin(t)*r
+    return 85*cos(t)*r,50*sin(t)*r-46*max(0,-sin(t))**4
 
 def make_lake():
-    inlet=[(-48,43),(-51,47),(-54,55),(-55,66),(-56,76),(-55,85),(-51,97),(-47,106),(-46,112),(-50,112),(-56,109),(-62,103),(-69,93),(-75,81),(-76,74),(-74,66),(-71,57),(-69,48),(-68,42),(-69,37),(-71,34)]
+    inlet=[(-48,43),(-51,47),(-54,55),(-55,66),(-56,76),(-55,85),(-56,98),(-54,110),(-49,121),(-39,134),(-25,146),(-7,156),(11,161),(25,166),(25,170),(10,169),(-9,166),(-30,161),(-48,151),(-61,139),(-70,125),(-75,113),(-77,97),(-75,81),(-76,74),(-74,66),(-71,57),(-69,48),(-68,42),(-69,37),(-71,34)]
     edge=[shore(i*tau/180) for i in range(61)]+inlet+[shore(i*tau/180) for i in range(72,180)]
+    basin=hydrology.Polygon(edge)
+    assert basin.is_valid
+    hydrology.surface(basin,'SiyuanWater',.08,mesh,flush,bpy,grid)
     def normal(a,b):
         v=Vector(b)-Vector(a)
         return Vector((v.y,-v.x)).normalized()
@@ -21,13 +24,14 @@ def make_lake():
         miters.append((n+m)/(1+n.dot(m)))
         path.append(tuple(Vector(p)+(n+m)*width/(1+n.dot(m))))
     outer=[(-3200,-2100),(3200,-2100),(3200,2400),(-3200,2400)]
-    loops=[[Vector((x,y,.48)) for x,y in ring] for ring in [outer,path[::-1]]]
-    triangles=tessellate_polygon(loops)
-    assert len(triangles)==len(edge)+4
-    mesh([tuple(p) for loop in loops for p in loop],triangles,'839455')
+    terrain=hydrology.Polygon(outer,[path])
+    assert terrain.is_valid,hydrology.is_valid_reason(terrain)
+    for tri in hydrology.triangles(terrain):
+        mesh([(*q,.48) for q in tri],[(0,1,2)],'839455')
     for i,a in enumerate(edge):
         j=(i+1)%len(edge)
         b,u,v=edge[j],path[i],path[j]
+        if a==(25,166):continue  # Open throat beneath the north road bridge.
         mesh([(*p,.55) for p in (a,u,v,b)],[(0,1,2,3)],'bcae9b')
         mesh([(*a,.56),(*b,.56),(*b,-1),(*a,-1)],[(0,1,2,3)],'897967')
         mesh([(*u,.47),(*v,.47),(*v,.55),(*u,.55)],[(0,1,2,3)],'9b917f')

@@ -18,11 +18,6 @@ def ring(u,v,r,w,c,z):
     for i in range(96):
         a=tau*i/96
         box(x+cos(a)*r,y+sin(a)*r,z,r*tau/96+.2,w,.12,c,a+pi/2)
-def pond(u,v,a,b):
-    x,y=xy(u,v)
-    clear(x,y,a*2,b*2)
-    for k,z,c in [(1.04,.5,'b5b199'),(1,.56,'357f86')]:
-        mesh([(x+k*a*cos(i*tau/80),y+k*b*sin(i*tau/80),z) for i in range(80)],[tuple(range(80))],c)
 def hall(u,v,w,d,n,c='bc795b',fine=False):
     x,y=xy(u,v)
     block(x,y,.65,w,d,n,c,fine)
@@ -49,39 +44,68 @@ def lodge(u,v,w,d,n,c):
         for u in [-.44,.44]:drum(x+u*w,y+s*(d*.5+.34),.75,.088,.088,n*3.6,'b9b6a8',6)
         mesh([(x-w/2-1,y+s*(d/2+1),1.1+3.6*n),(x+w/2+1,y+s*(d/2+1),1.1+3.6*n),
         (x+w/2+1,y,3.5+3.6*n),(x-w/2-1,y,3.5+3.6*n)],[(0,1,2,3) if s<0 else (3,2,1,0)],'614c45')
+waterways=hydrology.network(xy)
+hydrology.surface(waterways,'CampusRivers',.60,mesh,flush,bpy,grid)
 box(700,245,-1,4100,2800,.44,'869a62')
-for p,w in [
- ([(76,290),(885,290),(1428,279)],17), ([(75,568),(894,565),(1050,565),(1130,585),(1225,565),(1430,567)],15),
- ([(74,872),(600,845),(905,846)],12), ([(875,134),(893,500),(894,601),(904,768),(906,899)],28),
- ([(903,770),(1434,800)],22)]:
-    path(p,w+4,'b4ab89',.49)
-    path(p,w,'32777d',.545)
-pond(648,506,66,75);pond(570,420,44,26)
-# Zhiyuan Lake narrows at its north bank around the landscaped roundabout.
+for tri in hydrology.triangles(waterways.buffer(1.25,quad_segs=2).difference(waterways)):
+    mesh([(a,b,.62) for a,b in tri],[(0,1,2)],'b4ab89')
+for poly in waterways.geoms:
+    for ringline in [poly.exterior,*poly.interiors]:
+        for a,b in zip(ringline.coords,ringline.coords[1:]):
+            mesh([(*a,.62),(*b,.62),(*b,.47),(*a,.47)],[(0,1,2,3)],'887b67')
+clear(*xy(648,506),132,150)
 x,y=xy(1132,564)
 clear(x,y-48,270,125)
-for i in range(80):
-    pts=[]
-    for j in (i,i+1):
-        a=pi*j/80
-        pts.append((x-133*cos(a),y-11-101*sin(a)**2))
-        pts.append((x-133*cos(a),y-6-27*sin(a)**4))
-    mesh([(a,b,.6) for a,b in pts],[(0,2,3,1)],'357f86')
 drum(x,y+15,.62,50,50,.07,'7a914e',64)
+def overpass(u0,u1,v,span,w=11):
+    # Arch profile and rail spacing estimated. Keep adjoining junctions level.
+    cx,cy=xy((u0+u1)/2,v)
+    half=(u1-u0)*.75
+    clear(cx,cy,2*half,w+6)
+    def crown(x):
+        return .765+1.52*max(0,1-(x/half)**2)**2
+    def ribbon(left,right,y,width,h,d,color):
+        def section(x):
+            return [(cx+x,cy+y+a,crown(x)+h+b) for a,b in
+                    [(-width/2,0),(width/2,0),(width/2,d),(-width/2,d)]]
+        solid(section(left),section(right),color)
+    n=ceil(half/1.1)
+    for i in range(-n,n):
+        l,r=i*half/n,(i+1)*half/n
+        ribbon(l,r,0,w,-.26,.26,'555d60')
+        if i%4 in (0,1):ribbon(l,r,0,.15,.008,.012,'efe5c9')
+        for side in (-1,1):
+            y=side*(w/2+2.25)
+            ribbon(l,r,side*(w/2+1.25),2.5,-.32,.45,'c5baa0')
+            if abs((l+r)/2)>span:continue
+            ribbon(l,r,y,.39,.13,.17,'a09f98')
+            for h in (.51,.83,1.18):ribbon(l,r,y,.085,h,.066,'596566')
+            for x in (l,(r+l)/2):
+                box(cx+x,cy+y,crown(x)+.30,.065,.065,.91,'586063')
+            if i%2==0:
+                box(cx+l,cy+y,crown(l)+.30,.21,.23,1.03,'b3b1a7')
+                box(cx+l,cy+y,crown(l)+1.33,.29,.31,.08,'e0d9c9')
+
+for v in (305,446,554):
+    overpass(875,908,v,17)
+overpass(883,917,748,18)
+overpass(259,310,578,23,8)
 for p in [
  [(74,130),(1433,130),(1433,904),(74,904),(74,130)],
- [(75,305),(1130,305),(1204,320),(1293,375),(1352,462),(1352,790),(1336,822),(1300,841),(542,841)],
+ [(75,305),(875,305)],[(908,305),(1130,305),(1204,320),(1293,375),(1352,462),(1352,790),(1336,822),(1300,841),(542,841)],
  [(76,446),(219,446),(268,460),(449,460),(449,403),(221,403),(221,134)],
  [(80,575),(215,575),(220,477),(262,457)],[(215,575),(198,657),(201,755),(228,817),(265,828),(266,903)],
  [(75,829),(220,817)],[(393,578),(382,705),(362,804),(422,839),(425,902)],
  [(394,305),(394,580),(543,579)],[(450,449),(450,657),(552,657)],
- [(226,814),(356,805)],[(539,446),(1131,446),(1212,367)],[(539,554),(1434,554)],
- [(594,305),(594,669),(633,715),(681,748),(1131,748),(1270,699),(1270,554)],
+ [(226,814),(356,805)],[(539,446),(875,446)],[(908,446),(1131,446),(1212,367)],[(539,554),(875,554)],[(908,554),(1434,554)],
+ [(594,305),(594,669),(633,715),(681,748),(883,748)],[(917,748),(1131,748),(1270,699),(1270,554)],
  [(702,134),(702,900)],[(770,555),(770,898)],[(868,446),(868,841)],
  [(914,445),(914,617),(940,689),(983,746)],[(1132,130),(1132,903)],
  [(540,658),(770,658)],[(702,690),(867,690)],[(595,748),(595,837)],
  [(1103,526),(1036,447)],[(1156,533),(1224,472)],[(1131,748),(1353,748)]]:
     avenue(p)
+avenue([(215,578),(259,578)],8)
+avenue([(310,578),(393,578)],8)
 for r in [54,202]:
     ring(1132,554,r,14,'cebfa7',.69)
     ring(1132,554,r,9,'5b6568',.82)
