@@ -39,6 +39,7 @@ try{
  await click('＋ 新建沙盘')
  await p.getByLabel('沙盘名称',{exact:true}).fill('虚构教学园')
  await click('创建本机草稿')
+ await click('参与共建')
  await click('向后台模型提要求')
  for(let i=0;i<2;i++){
   if(i)await click('向模型提要求')
@@ -75,6 +76,7 @@ try{
  assert.equal((await state()).proposals.at(-1).changes.arch.width,1.22)
  assert.equal((await build('minhang','测试增建',[0,0,0])).status,'built')
  await p.goto(url)
+ await click('参与共建')
  await click('隐藏增建')
  await click('显示增建')
  assert.deepEqual(errors,[])

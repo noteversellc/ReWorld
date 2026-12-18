@@ -82,12 +82,15 @@ for(const name of ['lakeside.glb.gz','districts.glb.gz','highland.glb.gz','paver
 const codes=['owner','member1','member2']
 writeFileSync(dir+'/access.json',JSON.stringify(codes.map(c=>sha(c))))
 
-const port=15289
+const port=Number(process.env.VIDEO_TEST_PORT||15289)
 const url='http://127.0.0.1:'+port
 const trialProc=spawn(process.execPath,['trialServer.mjs'],{
  cwd:dir,
  env:{...process.env,TRIAL_DIR:dir,TRIAL_ORIGIN:url,PORT:String(port)},
  stdio:'inherit'
+})
+trialProc.once('exit',code=>{
+ if(code)throw Error('Video test server failed on port '+port)
 })
 
 // Also spin up local workbench server.mjs in an isolated temp dir
@@ -672,6 +675,7 @@ try{
 
  // /xuedao desktop 1280x800
  await page.goto(url+'/xuedao')
+ await page.getByRole('button',{name:'参与共建'}).click()
  await page.waitForSelector('fieldset:not([disabled])')
  const xdVideo=page.locator('.videoBox').first()
  await xdVideo.getByRole('button',{name:/实地录像上传/}).click()
@@ -698,6 +702,7 @@ try{
  // /sjtu mobile 375x812
  await page.setViewportSize({width:375,height:812})
  await page.goto(url+'/sjtu')
+ await page.getByRole('button',{name:'参与共建'}).click()
  page.setDefaultTimeout(60000)
  await page.getByRole('button',{name:'思源湖',exact:true}).click()
  const sjVideo=page.locator('.videoBox').first()
@@ -755,6 +760,7 @@ try{
   ownerPage.on('dialog',d=>d.accept())
 
   await ownerPage.goto(url+'/xuedao')
+  await ownerPage.getByRole('button',{name:'参与共建'}).click()
   await ownerPage.waitForSelector('fieldset:not([disabled])')
   await ownerPage.getByRole('button',{name:'审核',exact:true}).click()
   const card=ownerPage.locator('.videoArchiveOnly .videoCard').filter({hasText:'IMG_DENSE_UI.MOV'})

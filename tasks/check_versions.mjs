@@ -21,6 +21,7 @@ try{
  await p.getByText('本机草稿',{exact:true}).waitFor()
  await post('attach?id='+id,readFileSync('studio/xuhui.glb'))
  await p.locator('.remote canvas').waitFor()
+ await p.getByRole('button',{name:'参与共建'}).click()
  await p.getByText('下载原始 GLB ↓').waitFor()
  console.log('PASS pushed draft to model without navigation')
 }finally{await b.close();s.close()}

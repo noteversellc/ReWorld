@@ -1,4 +1,4 @@
-import {SceneHeading,SceneView} from './SceneView'
+import {ModeButton,ScenePanel,SceneHeading,SceneView,useSceneMode} from './SceneView'
 import {useSceneTaps} from './useSceneTaps'
 import {Contributors} from './Contributors'
 import {Nickname} from './Nickname'
@@ -54,10 +54,11 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
  const data=useRef<ArrayBuffer>(),astraBytes=useRef<ArrayBuffer>(),photoBytes=useRef<ArrayBuffer>(),loadedSnapshot=useRef(false),key='xd.v1.'+source+'.'+identity
  const [trial,set]=useState<Trial>(blank),[ready,init]=useState(false),[busy,wait]=useState(false)
  const [draft,change]=useState<Shape>(initial),[base,bind]=useState(0),[part,select]=useState<Part>('door')
- const [collapsed,collapse]=useState(false)
+ const mode=useSceneMode(!!standalone)
+ const {browsing,panelHidden}=mode
  const [walking,walk]=useState(false)
  const [viewMode,setViewMode]=useState<ViewMode>(()=>{
-  if(standalone)return 'base'
+  if(standalone||query.has('review'))return 'base'
   const requested=query.get('mode')
   if(requested==='photo'&&photoAsset)return 'photo'
   if(requested==='astra'&&astraAsset)return 'astra'
@@ -67,21 +68,22 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
  const [shot,look]=useState(overview),[before,compare]=useState(false),[tab,open]=useState(0)
  const [nickname,setNickname]=useState('')
  const [image,photo]=useState(''),[note,write]=useState(''),[year,date]=useState(''),[view,direction]=useState(0),[rights,allow]=useState(false)
+ const [loadError,setLoadError]=useState('')
  const [notice,tell]=useState(''),[reason,explain]=useState(''),[review,choose]=useState<number>(),[version,inspect]=useState<number>()
  const head=trial.versions.at(-1)!,item=trial.items.find(i=>i.id===review)
  const origin=trial.versions[base]||head
  const active=tab===1&&item?{...head.shape,[item.part]:item.value}:tab===2?trial.versions[version??head.id]?.shape??head.shape:draft
- const shown=before?(tab===0?origin:head).shape:active
+ const shown=browsing?head.shape:before?(tab===0?origin:head).shape:active
  const {handlers,cancel}=useSceneTaps((x,y)=>{
-  if(collapsed||walking||busy||customMode||tab!==0||note.trim()||image)return
+  if(panelHidden||walking||busy||customMode||tab!==0||note.trim()||image)return
   const next=scene.current?.partAt(x,y)
   if(next)switchPart(next)
  },(x,y)=>scene.current?.zoomAt(x,y))
- useEffect(()=>cancel,[cancel,collapsed,walking,busy,customMode,tab,shot,note,image])
+ useEffect(()=>cancel,[cancel,panelHidden,walking,busy,customMode,tab,shot,note,image])
  function switchPart(p:Part){camera(p==='roof'?2:0);select(p);open(0);compare(false);tell('')}
  function camera(i:number){scene.current?.movement.stop();look(i);scene.current?.go(i)}
  function selectViewMode(next:ViewMode){
-  scene.current?.movement.stop();init(false);look(next==='base'?overview:0)
+  setLoadError('');scene.current?.movement.stop();init(false);look(next==='base'?overview:0)
   if(next!=='base'){open(0);tell('')}
   setViewMode(next)
  }
@@ -162,7 +164,7 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
   }
   start().catch(e=>{
    if(gone)return
-   tell(failure(e))
+   setLoadError(failure(e));tell(failure(e))
    if(viewMode!=='base')setViewMode('base')
   })
   return ()=>{gone=true;scene.current?.dispose();scene.current=undefined}
@@ -209,26 +211,29 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
  const downloads=<div className="xdOptions"><button type="button" onClick={()=>run(async()=>{if(customMode){await scene.current!.exportModel();return}scene.current!.update(draft);try{await scene.current!.exportModel()}finally{scene.current!.update(shown)}})}><Download size={14}/> GLB</button>
  {!remote&&!standalone&&<button type="button" onClick={()=>run(offline)}>{tr('下载离线版 HTML ↓')}</button>}</div>
  return <>
- <header className={remote?'publicBar':'xdBar'}>
+ <header className={browsing?'browseBar':remote?'publicBar':'xdBar'}>
  {!standalone&&!remote&&<a href={'/?place='+site}><ChevronLeft size={15}/>{tr('返回沙盘')}</a>}
  <b>Re<span>World</span></b>{language}
+ {browsing?<><a className="earthLink" href="/earth">{tr('地球选点')}</a><ModeButton mode={mode}/></>:<>
+ {!standalone&&<ModeButton mode={mode}/>}
  {remote?<PublicActions name={tr('学道街')} guest={guest}>
   <button className="offlineDownload" disabled={!ready||busy} onClick={()=>run(offline)}>{tr('下载离线版 HTML ↓')}</button>
- </PublicActions>:<strong>{tr('学道街共建试点')}</strong>}
+ </PublicActions>:<strong>{tr('学道街共建试点')}</strong>}</>}
  </header>
- <SceneView className="xdView" panel="xdPanel" collapsed={collapsed} collapse={collapse} ready={ready}
+ <SceneView className="xdView" panel="xdPanel" mode={mode} ready={ready}
   overview={()=>camera(overview)} selected={shot===overview} walking={walking} movement={()=>scene.current?.movement}
   shortcuts={[0,1,3].map(i=><button key={i} type="button" disabled={!ready} aria-pressed={i===shot} onClick={()=>camera(i)}>{tr(customMode?astraShots[i]:shots[i])}</button>)}>
  <canvas {...handlers} ref={canvas} aria-label={tr('学道街共建试点')}/>
+ {browsing&&(!ready||loadError)&&<div className="browseStatus" role="status">{loadError||tr('正在打开工作台…')}</div>}
  <div className="xdBadge">{viewMode==='photo'?<><MapPin size={14} aria-hidden="true"/> {tr('学道街')}　·　{tr('真实街廓 + 录像量测重建版（待实景验收）')}</>:viewMode==='astra'?<><MapPin size={14} aria-hidden="true"/> {tr('学道街')}　·　{tr('6.3 Astra 录像复原验证版（待实景验收）')}</>:<><MapPin size={14} aria-hidden="true"/> {shot===overview?tr('学道街'):'XD-A01'}　·　{tr('估算模型，待实景核对')}</>}</div>
  <div className="xdCompare">
   {!standalone&&Boolean(photoAsset)&&<button type="button" aria-pressed={viewMode==='photo'} disabled={!ready||busy} onClick={()=>selectViewMode(viewMode==='photo'?'base':'photo')}>{tr('实景空间重建')}</button>}
   {!standalone&&Boolean(astraAsset)&&<button type="button" aria-pressed={viewMode==='astra'} disabled={!ready||busy} onClick={()=>selectViewMode(viewMode==='astra'?'base':'astra')}>{tr('6.3 Astra 录像复原')}</button>}
-  {viewMode==='base'&&<button type="button" aria-pressed={before} onClick={()=>compare(!before)}>{before?tr('查看修改'):tr('对照原版')}</button>}
+  {!browsing&&viewMode==='base'&&<button type="button" aria-pressed={before} onClick={()=>compare(!before)}>{before?tr('查看修改'):tr('对照原版')}</button>}
  </div>
  <a className="xdCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenFreeMap © OpenMapTiles · © OpenStreetMap · ODbL</a>
  </SceneView>
- <aside className="xdPanel" hidden={collapsed} id="xdPanel">
+ <ScenePanel className="xdPanel" mode={mode} id="xdPanel">
  <SceneHeading context={<>CHENGDU　/　{standalone?tr('离线编辑'):trial.owner?tr('维护者'):guest?tr('访客'):tr('贡献者')}</>}
   title={tr('学道街')+(!customMode&&shot!==overview?' · A01':'')} version={'v'+head.id}/>
  {!standalone&&<nav>{['随手纠错',trial.owner?'审核':'我的提案','版本'].map((k,i)=><button key={i} aria-pressed={i===tab} onClick={()=>{open(i);tell('');compare(false);if(i)run(()=>sync())}}>{tr(k)}</button>)}</nav>}
@@ -241,11 +246,9 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
    <button type="button" onClick={()=>selectViewMode('base')}>{tr('切回初始底图纠错')}</button>
   </div>
   {downloads}
-  {!standalone&&<VideoUpload site="xuedao" target={targets[part]} guest={guest} owner={trial.owner} disabled={busy} year={Number(year)||0} view={view}/>}
  </>:tab===0&&shot===overview?<><p>{tr('拖动旋转，双击靠近，滚轮或双指缩放。当前可纠错的建筑为 A01。')}</p>
  <div className="xdOptions">{parts.map(p=><button key={p} onClick={()=>switchPart(p)}>{tr(p==='door'?'临街入口':'屋顶')}</button>)}</div>
  {downloads}
- {!standalone&&<VideoUpload site="xuedao" target="street" guest={guest} owner={trial.owner} disabled={busy}/>}
  </>:tab===0?<><p>{tr('点选临街立面或屋顶。可以只发线索，也可以先试改。')}</p>
  {base!==head.id&&<p className="xdNote">{tr('草稿基于旧版，请核对最新版本')}</p>}
  <div className="xdOptions">{parts.map(p=><button key={p} aria-pressed={p===part} onClick={()=>switchPart(p)}>{tr(p==='door'?'临街入口':'屋顶')}</button>)}</div>
@@ -264,7 +267,6 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
  <Nickname value={nickname} set={setNickname} disabled={busy}/>
  <label className="xdConsent"><input type="checkbox" checked={rights} onChange={e=>allow(e.target.checked)}/>{tr('我有权分享，同意用于本次核验')}</label>
  <button className="primary" onClick={()=>run(send)} disabled={!rights||!(image||note.trim())||!!year&&!(+year>=1800&&+year<=2026)}>{tr(draft[part]===origin.shape[part]?'提交线索':'提交修改建议')} · {tr(labels[part][draft[part]])}</button>
- <VideoUpload site="xuedao" target={targets[part]} guest={guest} owner={trial.owner} disabled={busy} year={Number(year)||0} view={view}/>
  </>}
  </>:tab===1?<><button onClick={()=>run(()=>sync())}>{tr('刷新')}</button>
  {!trial.items.length&&<p>{tr('没有待审的建议')}</p>}
@@ -290,7 +292,9 @@ function Editor({identity,guest,remote,language}:{identity:string,guest?:boolean
  <small>{v.from&&<><bdi>{v.nickname||tr('匿名')}</bdi> · </>}{v.time?new Date(v.time).toLocaleString(locale):'OSM'} {v.from?'#'+v.from:v.restore!==undefined?'↩ v'+v.restore:''}</small></button>)}
  {trial.owner&&version!==undefined&&version!==head.id&&<button className="primary" onClick={()=>{if(confirm(tr('恢复上一版？当前模型会保留在历史记录中。')))run(()=>sync('restore',{id:version}))}}>{tr('恢复 v')}{version}</button>}
  </>}
- </fieldset></aside></>
+ {!standalone&&tab===0&&<VideoUpload site="xuedao" target={!customMode&&shot===overview?'street':targets[part]}
+   guest={guest} owner={trial.owner} disabled={busy} year={Number(year)||0} view={view}/>}
+ </fieldset></ScenePanel></>
 }
 setLocale(locale)
 document.title='ReWorld · '+tr('学道街共建试点')

@@ -43,6 +43,7 @@ try{
  await picker.waitFor()
  assert.equal(await picker.inputValue(),'ja-JP')
  await p.setViewportSize({width:1280,height:800})
+ await p.getByRole('button',{name:messages['参与共建']['ja-JP']}).click()
  await p.locator('.ideasOpen').click()
  const text=p.locator('.chatComposer textarea')
  await text.fill('学道街 · 京都')
@@ -53,6 +54,7 @@ try{
  }
  await p.screenshot({path:dir+'chat.png'})
  await p.goto(base+'/')
+ await p.getByRole('button',{name:messages['参与共建']['es-ES']}).click()
  await picker.waitFor()
  await p.setViewportSize({width:375,height:812})
  for(const tag of tags){

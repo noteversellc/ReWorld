@@ -13,7 +13,9 @@ try{
  for(const path of projects){
   await p.goto(base+path,{waitUntil:'domcontentloaded'})
   const button=name=>p.getByRole('button',{name,exact:true})
-  if(path==='/sjtu')await button('参与共建').click()
+  await button('参与共建').waitFor()
+  assert(await p.locator('.stage+aside').isHidden())
+  await button('参与共建').click()
   await button('全景').click()
   if(remote){
    await p.locator('header .offlineDownload').waitFor()

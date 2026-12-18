@@ -22,6 +22,7 @@ try{
  await p.context().addCookies([{name:'rw',value:token,url}])
  await p.goto(url+'/?place='+place.id)
  const click=name=>p.getByRole('button',{name,exact:true}).click()
+ await click('参与共建')
  await p.getByText('对照初始版',{exact:true}).waitFor()
  console.log('PASS owner SSE automatic candidate')
  await click('复原进度')

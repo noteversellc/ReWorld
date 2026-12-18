@@ -1,4 +1,5 @@
 {
+  "还没有三维模型。点击「参与共建」描述场景或上传模型。": {"en-US": "No 3D model yet. Select Contribute to describe the scene or upload a model.", "zh-TW": "尚無 3D 模型。點擊「參與共建」描述場景或上傳模型。", "ja-JP": "まだ3Dモデルがありません。「編集に参加」からシーンを説明するか、モデルをアップロードできます。", "ko-KR": "아직 3D 모델이 없습니다. 참여하기를 눌러 장면을 설명하거나 모델을 업로드하세요.", "es-ES": "Aún no hay modelo 3D. Pulsa Colaborar para describir la escena o subir un modelo."},
   "返回浏览": {"en-US": "Explore", "zh-TW": "返回瀏覽", "ja-JP": "閲覧に戻る", "ko-KR": "둘러보기", "es-ES": "Explorar"},
   "参与共建": {"en-US": "Contribute", "zh-TW": "參與共建", "ja-JP": "編集に参加", "ko-KR": "참여하기", "es-ES": "Colaborar"},
   "拖动旋转，双击靠近，滚轮或双指缩放。": {"en-US": "Drag to rotate, double-click to move closer, scroll or pinch to zoom.", "zh-TW": "拖曳旋轉，雙擊靠近，滾輪或雙指縮放。", "ja-JP": "ドラッグで回転、ダブルクリックで接近、ホイールまたはピンチでズーム。", "ko-KR": "드래그하여 회전하고 두 번 눌러 접근하세요. 휠이나 두 손가락으로 확대 및 축소할 수 있습니다.", "es-ES": "Arrastra para girar, haz doble clic para acercarte y usa la rueda o dos dedos para ajustar el zoom."},

@@ -330,6 +330,8 @@ try{
  const btn=t=>page.getByRole('button',{name:t,exact:true})
  const baseUrl=xuedaoUrl()
  await page.goto(baseUrl)
+ assert(await page.locator('#xdPanel').isHidden())
+ await btn('参与共建').click()
  await page.waitForSelector('fieldset:not([disabled])')
 
  const photoToggle=btn('实景空间重建')
@@ -416,6 +418,8 @@ try{
 
  // 2. Direct deep-link /xuedao?mode=photo + walk mode check
  await page.goto(xuedaoUrl('mode=photo'))
+ assert(await page.locator('#xdPanel').isHidden())
+ await btn('参与共建').click()
  await page.waitForSelector('fieldset:not([disabled])')
  assert.equal(await photoToggle.getAttribute('aria-pressed'),'true')
  assert.equal(await astraToggle.getAttribute('aria-pressed'),'false')
@@ -437,6 +441,8 @@ try{
 
  // 3. Direct deep-link /xuedao?mode=astra + walk mode + canopy pass-through check
  await page.goto(xuedaoUrl('mode=astra'))
+ assert(await page.locator('#xdPanel').isHidden())
+ await btn('参与共建').click()
  await page.waitForSelector('fieldset:not([disabled])')
  assert.equal(await astraToggle.getAttribute('aria-pressed'),'true')
  assert.match(await page.locator('.xdBadge').innerText(),/6\.3 Astra 录像复原验证版（待实景验收）/)
@@ -491,6 +497,7 @@ try{
  }
 
  await mobile.goto(baseUrl)
+ await mBtn('參與共建').click()
  await mobile.waitForSelector('fieldset:not([disabled])')
  await mBtn('實景空間重建').waitFor({state:'visible'})
  await mBtn('6.3 Astra 錄影復原').waitFor({state:'visible'})

@@ -21,6 +21,7 @@ try{
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  await p.goto(url)
+ await btn('参与共建').tap()
  await btn('提优化建议').tap()
  const field=p.getByLabel('优化建议',{exact:true})
  for(const line of ['湖面高光过亮','补建缺失的步道']){
@@ -34,6 +35,7 @@ try{
  assert.equal((await owner('xuhui')).length,0)
  assert(!(await (await fetch(url+'api/state')).text()).includes('湖面高光过亮'))
  await p.reload()
+ await btn('参与共建').tap()
  await btn('提优化建议').tap()
  await btn('更多操作').tap()
  const [d]=await Promise.all([p.waitForEvent('download'),btn('导出对话 TXT').tap()])
@@ -42,6 +44,7 @@ try{
  await btn('关闭').tap()
  await p.screenshot({path:out+'entry.jpg'})
  await p.goto(url+'?place=xuhui')
+ await btn('参与共建').tap()
  await btn('提优化建议').tap()
  await field.fill('补拍校门侧面')
  await btn('保存建议').tap()

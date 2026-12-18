@@ -58,6 +58,7 @@ try{
  assert.equal(await street.innerText(),'学道街')
  await page.screenshot({path:dir+'/globe.png'})
  await street.click()
+ await page.getByRole('button',{name:'参与共建'}).click()
  await page.waitForSelector('fieldset:not([disabled])')
  assert.equal(await page.getByRole('button',{name:'全景',exact:true}).getAttribute('aria-pressed'),'true')
  await page.screenshot({path:dir+'/district.png'})

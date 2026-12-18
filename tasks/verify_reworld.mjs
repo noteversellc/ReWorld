@@ -20,7 +20,7 @@ async function user(offline=false){
  return p
 }
 const b=(p,name)=>p.getByRole('button',{name,exact:true})
-const ready=async p=>{await b(p,'思源门').waitFor();await p.locator('.loading').waitFor({state:'hidden'});if(!p.url().startsWith('file:')){await b(p,'思源门').click();await b(p,'专业编辑').click();await p.locator('output').first().waitFor()}}
+const ready=async p=>{if(!p.url().startsWith('file:'))await b(p,'参与共建').click();await b(p,'思源门').waitFor();await p.locator('.loading').waitFor({state:'hidden'});if(!p.url().startsWith('file:')){await b(p,'思源门').click();await b(p,'专业编辑').click();await p.locator('output').first().waitFor()}}
 const state=async p=>p.evaluate(async()=>await (await fetch('/api/state')).json())
 const shot=async(p,name)=>{await p.screenshot({path:out+name+'.jpg',quality:91});console.log(name)}
 async function save(p,loc,name){
@@ -83,6 +83,7 @@ try{
  const db=await state(contributor)
  assert.equal(db.places.length,2);assert.equal(db.me,db.places[1].owner)
  const address=contributor.url()
+ await b(contributor,'参与共建').click()
  await save(contributor,contributor.getByText('下载原始 GLB ↓'),'xuhui.glb')
  assert(readFileSync(out+'xuhui.glb').equals(readFileSync('studio/xuhui.glb')))
  await contributor.getByLabel('切换沙盘').selectOption('minhang')

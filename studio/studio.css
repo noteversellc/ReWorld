@@ -416,3 +416,19 @@ header.publicBar a.offlineDownload svg{display:none}
  .campusTour .flight-status{top:calc(4% + 93px)}
 }
 @media(max-width:360px){.campusTour footer nav button{padding-inline:3px}}
+
+header .backToTour,header.browseBar .backToTour{background:#acffdf;color:#103732;white-space:nowrap}
+header .backToTour:hover{background:#cbffec}
+header.browseBar .ideasOpen{display:none}
+header.browseBar .earthLink{background:#ffffff12;color:#fff}
+header.browseBar .backToTour{margin-left:auto}
+header.browseBar .earthLink+.backToTour{margin-left:0}
+.browseStatus{position:absolute;top:24%;left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:12px;background:#102e2cec;color:#fff;pointer-events:none}
+@media(max-width:760px){
+ :root:has(.xd header.browseBar){--top:56px}
+ .xd header.browseBar{justify-content:center;align-content:center}
+ .xd header.browseBar .earthLink{margin-left:0}
+ header.browseBar strong{display:none}
+ header.browseBar .backToTour{margin-left:0}
+ header.browseBar:not([hidden]){align-content:center}
+}
