@@ -249,7 +249,7 @@ export async function init(canvas:HTMLCanvasElement,initialView=0,onInside:(v:bo
     const index=Number(el.dataset.pin)
     const pos=new T.Vector3().fromArray(views[index],3).project(camera)
     const x=(pos.x+1)*innerWidth/2,y=(1-pos.y)*innerHeight/2
-    const hide=!!flight||pos.z>1||x<46||x>innerWidth-57||y<106||y>innerHeight-98||occupied.some(o=>Math.abs(o.x-x)<110&&Math.abs(o.y-y)<50)
+    const hide=!!flight||pos.z>1||x<46||x>innerWidth-57||(x>innerWidth-126&&Math.abs(y-innerHeight/2)<98)||y<106||y>innerHeight-98||occupied.some(o=>Math.abs(o.x-x)<110&&Math.abs(o.y-y)<50)
     el.style.visibility=hide?'hidden':'visible'
     if(!hide){
      el.style.left=x+'px';el.style.top=y+'px';occupied.push({x,y})
@@ -264,5 +264,5 @@ export async function init(canvas:HTMLCanvasElement,initialView=0,onInside:(v:bo
   renderer.shadowMap.needsUpdate=true
   return (visible:boolean)=>{group.visible=visible;renderer.shadowMap.needsUpdate=true}
  }
- return {overlay,preset:(index:number)=>new T.Vector3().fromArray(views[index],3).toArray() as Spot["point"],pinpoint,mark,locate,gate:()=>gate,replaceGate,pilot,go,power,zoom:nav.zoom,zoomAt:nav.zoomAt,ready:()=>detailed}
+ return {releaseView(){current=-1;stationDetail=false},overlay,preset:(index:number)=>new T.Vector3().fromArray(views[index],3).toArray() as Spot["point"],pinpoint,mark,locate,gate:()=>gate,replaceGate,pilot,go,power,zoom:nav.zoom,zoomAt:nav.zoomAt,ready:()=>detailed}
 }

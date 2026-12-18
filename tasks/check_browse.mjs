@@ -73,6 +73,7 @@ try{
   await p.waitForTimeout(600)
   assert.equal(await p.getByLabel('补充说明',{exact:true}).inputValue(),'仅测试，未提交')
   await p.goto(url,{waitUntil:'domcontentloaded'})
+  if(new URL(url).pathname==='/sjtu')await btn('参与共建').click()
   const panel=p.locator('#campusPanel')
   const canvas=p.locator('.stage canvas')
   await btn('收起面板').waitFor()

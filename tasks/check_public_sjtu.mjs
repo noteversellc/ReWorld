@@ -76,6 +76,7 @@ try{
  await page.getByRole('link',{name:'地球选点'}).click()
  await page.locator('.earthSpot a[href="/sjtu"]').click()
  await page.waitForURL(base+'/sjtu')
+ await page.getByRole('button',{name:'参与共建'}).click()
  await page.getByRole('button',{name:'思源门',exact:true}).click()
  await page.getByRole('button',{name:'专业编辑'}).click()
  await page.getByLabel('拱梁宽度',{exact:true}).waitFor()

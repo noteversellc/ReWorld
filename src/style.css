@@ -1,8 +1,11 @@
+body:has(#root.campusTour){margin:0;overflow:hidden}
+.campusTour {
+& :where(header,aside,nav,main,button,article,h2,input,a,small,em,section,footer){all:revert}
 *{box-sizing:border-box}
-body{margin:0;color:#fff;background:#253537;font:14px system-ui;overflow:hidden;user-select:none}
-canvas,main,body:after{position:fixed;inset:0;width:100%;height:100%}
+&{margin:0;color:#fff;background:#253537;font:14px system-ui;overflow:hidden;user-select:none}
+canvas,main,&:after{position:fixed;inset:0;width:100%;height:100%}
 canvas{cursor:grab}canvas:active{cursor:grabbing}
-body:after{content:'';pointer-events:none;background:linear-gradient(#111a244d,transparent 23%,transparent 70%,#06131d80),radial-gradient(ellipse,transparent 53%,#18151033);z-index:1}
+&:after{content:'';pointer-events:none;background:linear-gradient(#111a244d,transparent 23%,transparent 70%,#06131d80),radial-gradient(ellipse,transparent 53%,#18151033);z-index:1}
 header,aside,article,section,footer,main{position:fixed;z-index:2}
 header,aside,nav,button,main{display:flex;align-items:center;justify-content:center}
 header{left:3%;top:4%;gap:14px;text-shadow:0 2px 10px #24201888;pointer-events:none}
@@ -27,7 +30,7 @@ main{background:#192e31;letter-spacing:4px}
  nav button{font-size:11px;padding:0 5px;gap:4px;flex-direction:column;height:55px;border-radius:16px}
  nav{border-radius:20px;max-width:98%}aside{gap:3px}aside button:first-child{font-size:0;gap:0;padding:0}footer div{letter-spacing:0}
 }
-body:after{background:linear-gradient(#111a2450,transparent 20%,transparent 70%,#06131d80),radial-gradient(ellipse,transparent 53%,#0a16201f)}
+&:after{background:linear-gradient(#111a2450,transparent 20%,transparent 70%,#06131d80),radial-gradient(ellipse,transparent 53%,#0a16201f)}
 .zones{position:fixed;bottom:calc(3% + 94px);left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,1fr);background:#112627ed;backdrop-filter:blur(20px);border:1px solid #ffffff35;box-shadow:0 10px 35px #0004;border-radius:22px;padding:16px;z-index:4;width:min(690px,94%);max-height:66vh;overflow:auto}
 .zones h2{color:#edd19c;font-size:13px;margin:6px 10px 9px}
 .zones button{font-size:14px;width:100%;padding:0 10px;justify-content:flex-start;height:36px;border-radius:9px}
@@ -42,7 +45,6 @@ button[aria-expanded=true]{background:#ffffff30}
 #network path{fill:none;stroke-linecap:round;stroke:var(--accent);stroke-width:2}
 #network .under{stroke:#07222ca8;stroke-width:6}
 #network .pulse{stroke:#fff;stroke-width:4;stroke-dasharray:5 36;animation:flux 1s linear infinite}
-@keyframes flux{to{stroke-dashoffset:-41}}
 .idle #network .pulse{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){#network .pulse{animation:none}}
 .dashboard,.site{pointer-events:auto;background:#0b2227ed;border:1px solid #ffffff40;position:absolute;box-shadow:0 6px 25px #07111a48}
@@ -95,7 +97,6 @@ nav button{padding:0 6px;white-space:nowrap}
 .dispatch #network .packet{stroke:none;stroke-width:0;filter:drop-shadow(0 0 3px var(--accent))}
 .dispatch .receiving:before,.dispatch .receiving:after{content:'';position:absolute;inset:0;border-radius:inherit;border:2px solid var(--accent);animation:received 2s ease-out infinite;pointer-events:none}
 .dispatch .receiving:after{animation-delay:-1s}
-@keyframes received{to{transform:scale(1.48,1.85);opacity:0}}
 .dispatch.idle .receiving:before,.dispatch.idle .receiving:after{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.dispatch .receiving:before,.dispatch .receiving:after,.layerRow>button{display:none}}
 .station.cars{margin-top:4px}
@@ -149,3 +150,6 @@ article a{color:#9bead7}
 
 .air nav{gap:5px}
 @media(max-width:800px) and (min-width:741px){nav button{padding:0 9px}}
+}
+@keyframes flux{to{stroke-dashoffset:-41}}
+@keyframes received{to{transform:scale(1.48,1.85);opacity:0}}

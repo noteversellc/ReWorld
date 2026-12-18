@@ -23,6 +23,7 @@ import {download,glb,inspect,type Pose} from './viewer'
 import {Review,exercise} from './Review'
 import {Photo,Sample} from './Photo'
 import './studio.css'
+import {useCampusTour} from '../src/CampusTour'
 
 const community=document.documentElement.dataset.community==='true'
 const snapshot=document.getElementById('revision')
@@ -225,7 +226,7 @@ function Independent({place:latest,owner,candidate,ask}:{ask:()=>void,place:Plac
  </div></aside>
  </>
 }
-function Workbench({catalog,update,askAt}:{askAt:(point:Spot["point"])=>void,catalog:Catalog,update:(data:Catalog)=>void}){
+function Workbench({catalog,update,askAt,browsing,join}:{browsing:boolean,join:()=>void,askAt:(point:Spot["point"])=>void,catalog:Catalog,update:(data:Catalog)=>void}){
  const head=catalog.versions[catalog.versions.length-1]
  const owner=!offline&&catalog.me===catalog.places[0].owner
  const scene=useRef<Awaited<ReturnType<typeof init>>>()
@@ -260,6 +261,7 @@ function Workbench({catalog,update,askAt}:{askAt:(point:Spot["point"])=>void,cat
  const requested=new URLSearchParams(location.search).get('spot') as Kind|null
  const shared=community&&requested&&Object.hasOwn(shortcuts,requested)?requested:undefined
  const gateStart=offline||practice||location.hash==='#photo'
+ const tour=useCampusTour(scene,browsing,shared?shortcuts[shared]!:gateStart?11:5)
  const [spot,setSpot]=useState<Spot|undefined>(gateStart?{kind:'gate',point:[-12,5,258]}:undefined)
  const [part,setPart]=useState<'arch'|'plaque'>('arch')
  const marker=useRef<HTMLDivElement>(null),unsaved=useRef(false)
@@ -267,12 +269,12 @@ function Workbench({catalog,update,askAt}:{askAt:(point:Spot["point"])=>void,cat
  const [proposal,pick]=useState<Proposal>(),[past,select]=useState<Revision>(),[original,compare]=useState(false)
  const [busy,wait]=useState(false),[collapsed,collapse]=useState(false)
  const {handlers,cancel:cancelTap}=useSceneTaps((x,y)=>{
-  if(offline||collapsed||panel!=='照片'||busy||unsaved.current)return
+  if(browsing||offline||collapsed||panel!=='照片'||busy||unsaved.current)return
   const hit=scene.current?.pinpoint(x,y)
   if(hit)target({kind:hit.kind,point:hit.point},hit.part)
   else notify(tr("请点校园内的建筑、树木或地面。"))
  },(x,y)=>scene.current?.zoomAt(x,y))
- useEffect(()=>cancelTap,[cancelTap,collapsed,panel,busy,spot])
+ useEffect(()=>cancelTap,[cancelTap,browsing,collapsed,panel,busy,spot])
  const pending=catalog.proposals.filter(p=>p.state==='open')
  const archives=catalog.proposals.filter(p=>!p.withdrawn&&p.spot&&p.state==='kept'&&(owner||p.author===catalog.me)).reverse()
  function inspectProposal(p:Proposal){
@@ -301,15 +303,15 @@ function Workbench({catalog,update,askAt}:{askAt:(point:Spot["point"])=>void,cat
   adjust({[id]:{...(adapt[id]??reference![id]),...props}});choose({})
  }
  useEffect(()=>{
-  init(canvas.current!,shared?shortcuts[shared]!:gateStart?11:5,undefined,undefined,undefined,undefined,head.parts)
-   .then(api=>{
-    scene.current=api
+  tour.start(canvas.current!,head.parts)
+   .then(()=>{
+    const api=scene.current!
     if(shared)setSpot({kind:shared,point:api.preset(shortcuts[shared]!)})
     setReady(true)
    }).catch(e=>notify(issue(e)))
  },[])
- useEffect(()=>{if(ready)scene.current?.replaceGate(preview?visible:head.parts)},[ready,original,panel,draft,proposal,past,head,choices,adapt,demo,photoView])
- const showing=active?active.spot:panel==='照片'?spot:undefined
+ useEffect(()=>{if(ready)scene.current?.replaceGate(!browsing&&preview?visible:head.parts)},[ready,browsing,original,panel,draft,proposal,past,head,choices,adapt,demo,photoView])
+ const showing=browsing?undefined:active?active.spot:panel==='照片'?spot:undefined
  useEffect(()=>{if(ready)scene.current?.mark(marker.current,showing)},[ready,showing])
  function leave(){
   if(unsaved.current&&!confirm(tr("离开会清除未提交的照片和说明，继续吗？")))return false
@@ -376,16 +378,20 @@ function Workbench({catalog,update,askAt}:{askAt:(point:Spot["point"])=>void,cat
  }
  const author=(id:string)=>id===catalog.me?tr("我"):tr("创作者")+" "+id.slice(0,5)
  return <>
- <SceneView panel="campusPanel" collapsed={collapsed} collapse={collapse} ready={ready} overview={()=>visit()}
+ <SceneView panel="campusPanel" browsing={browsing} className={browsing?"tourStage":""} collapsed={browsing||collapsed} collapse={collapse} ready={ready} overview={()=>visit()}
  shortcuts={(['gate','lake','library'] as const).map(k=>
  <button key={k} disabled={!ready} onClick={()=>visit(k)}>{k==='library'?tr("主馆"):tr(labels[k])}</button>)}>
  <canvas ref={canvas} aria-label={tr("闵行校区")}
- {...handlers}/>
+ {...handlers} onPointerDown={e=>{if(browsing)tour.dismiss();handlers.onPointerDown(e)}}/>
+ {browsing&&<div className="campusTour">
+ {tour.controls}
+ <button className="joinCampus" disabled={!ready} onClick={()=>{cancelTap();tour.pause();collapse(false);join()}}>{tr('参与共建')}</button>
+ </div>}
  <div ref={marker} className="spotPin" hidden/>
- {!ready&&<div className="loading">{message||tr("正在载入校园…")}</div>}
- {active&&<div className="viewTag">{demo?tr("练习 ·"):''}{original?tr("已发布的样子"):result?.changed?tr("修改预览 · 尚未发布"):tr("当前效果")}</div>}
+ {!browsing&&!ready&&<div className="loading">{message||tr("正在载入校园…")}</div>}
+ {!browsing&&active&&<div className="viewTag">{demo?tr("练习 ·"):''}{original?tr("已发布的样子"):result?.changed?tr("修改预览 · 尚未发布"):tr("当前效果")}</div>}
  </SceneView>
- <aside hidden={collapsed} id="campusPanel">
+ <aside hidden={browsing||collapsed} id="campusPanel">
  <SceneHeading context={<>MINHANG　/　{offline?tr("离线编辑"):owner?tr("维护者"):tr("贡献者")}</>} version={'v'+head.id}
   title={active?tr(labels[active.spot?.kind??'gate']):panel==='审核'?tr("共建建议"):panel==='版本'?tr("思源门版本"):spot?tr(labels[spot.kind]):tr("闵行校区")}/>
  {!offline&&<nav>{['照片',...(spot?.kind==='gate'?['编辑']:[]),'审核','版本'].map(s=><button key={s} disabled={busy} aria-label={s==='审核'?tr(community&&!owner?'我的提案':'审核'):undefined} aria-pressed={s===panel} onClick={()=>{if(s!==panel||s==='审核')refresh(s)}}>{s==='照片'?tr("随手纠错"):s==='编辑'?tr("专业编辑"):tr(community&&!owner&&s==='审核'?'我的提案':s)}{s==='审核'&&pending.length?' · '+pending.length:''}</button>)}</nav>}
@@ -478,6 +484,11 @@ function Workbench({catalog,update,askAt}:{askAt:(point:Spot["point"])=>void,cat
 }
 function Studio(){
  const language=useLanguage()
+ const [browsing,browse]=useState(()=>{
+  const query=new URLSearchParams(location.search)
+  return community&&!offline&&!query.has('review')&&!Object.hasOwn(shortcuts,query.get('spot')??'')&&
+   !['#practice','#photo','#login'].includes(location.hash)
+ })
  const [catalog,update]=useState<Catalog|undefined>(local?{me:'',places:[{name:tr("闵行校区"),owner:'',lat:31.026,lon:121.435,id:'minhang'}],versions:[local],proposals:[]}:undefined)
  const [anchor,setAnchor]=useState<Spot['point']>()
  const ideas=useRef<HTMLButtonElement>(null)
@@ -508,9 +519,10 @@ function Studio(){
  const place=catalog.places.find(p=>p.id===(offline?'minhang':campus))
  if(!place)return <a href="/">{tr("返回闵行校区")}</a>
  return <>
- <header className={community?'publicBar':undefined}><b>Re<span>World</span></b>{language}
+ <header hidden={browsing} className={community?'publicBar':undefined}><b>Re<span>World</span></b>
+ {community&&<button className="backToTour" onClick={()=>browse(true)}>{tr('返回浏览')}</button>}{language}
  {community?<PublicActions name={tr('闵行校区')} guest={catalog.guest}>
- <a className="offlineDownload" href={'/api/download?v='+catalog.versions.at(-1)!.id}>{tr('下载离线版 HTML ↓')}</a>
+ <a className="offlineDownload" aria-label={tr("下载离线版 HTML ↓")} href={'/api/download?v='+catalog.versions.at(-1)!.id}><span>{tr('下载离线版 HTML ↓')}</span><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="2" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></a>
  </PublicActions>:offline?<strong>{tr("闵行校区 · 离线版")}</strong>:<>
  <select aria-label={tr("切换沙盘")} value={place.id} onChange={e=>location.assign(href(e.target.value))}>{catalog.places.map(p=><option value={p.id} key={p.id}>{p.id==='minhang'||p.id==='xuhui'?tr(p.name):p.name}</option>)}</select>
  <a className="earthLink" href="/earth">{tr("地球选点")}</a>
@@ -518,7 +530,7 @@ function Studio(){
  <Ideas identity={catalog.me} canBuild={place.owner===catalog.me||place.owner==='sample'&&catalog.me===catalog.places[0].owner} refresh={()=>request('state').then(update)} anchor={anchor} clear={()=>setAnchor(undefined)} place={place} request={request} opener={ideas} allowed={catalog.me===place.owner||catalog.me===catalog.places[0].owner}/>
  {place.id==='minhang'&&<a href={'/api/download?v='+catalog.versions.at(-1)!.id}>{tr("下载离线版 HTML ↓")}</a>}</>}
  </header>
- {place.asset&&place.id!=='minhang'?<Independent ask={()=>ideas.current?.click()} candidate={candidate} place={place} owner={catalog.me===place.owner||place.owner==='sample'&&catalog.me===catalog.places[0].owner}/>:place.id!=='minhang'?<Draft place={place} ask={()=>ideas.current?.click()} owner={catalog.me===place.owner}/>:<Workbench askAt={point=>{setAnchor(point);ideas.current?.click()}} catalog={catalog} update={update}/>}
+ {place.asset&&place.id!=='minhang'?<Independent ask={()=>ideas.current?.click()} candidate={candidate} place={place} owner={catalog.me===place.owner||place.owner==='sample'&&catalog.me===catalog.places[0].owner}/>:place.id!=='minhang'?<Draft place={place} ask={()=>ideas.current?.click()} owner={catalog.me===place.owner}/>:<Workbench browsing={browsing} join={()=>browse(false)} askAt={point=>{setAnchor(point);ideas.current?.click()}} catalog={catalog} update={update}/>}
  {adding&&<NewPlace places={catalog.places} close={()=>create(false)}/>}
  </>
 }

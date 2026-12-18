@@ -87,6 +87,7 @@ export function drone(camera:PerspectiveCamera,canvas:HTMLCanvasElement,controls
  for(const type of ['lostpointercapture','pointercancel','pointerup'] as const)
   canvas.addEventListener(type,e=>{if(e.pointerId===pointer)pointer=-1})
  function update(dt:number){
+  const adjusting=climb>0
   before.copy(pos)
   const key=(k:string)=>Number(keys.has(k))
   const boost=fast||keys.has('ShiftLeft')||keys.has('ShiftRight')
@@ -134,7 +135,7 @@ export function drone(camera:PerspectiveCamera,canvas:HTMLCanvasElement,controls
   elapsed+=dt
   if(elapsed>=.1){
    elapsed=0
-   report({alt:Math.round(pos.y),speed:dt?Math.round(pos.distanceTo(before)/dt):0,
+   report({alt:Math.round(pos.y),speed:dt&&!adjusting?Math.round(pos.distanceTo(before)/dt):0,
     heading:M.euclideanModulo(Math.round(M.radToDeg(yaw)),360),auto,fast:boost,status})
   }
  }

@@ -387,3 +387,32 @@ dialog.videoLightbox::backdrop{overflow:hidden;overscroll-behavior:contain;backg
  .videoLightboxThumbBtn{width:60px}
  .videoLightboxBar button,.videoLightboxBar a{padding:6px 8px;font-size:12px;min-height:34px}
 }
+
+header[hidden]{display:none}
+.stage.tourStage{inset:0}
+header.publicBar .backToTour{background:#9ef0d2;color:#103732;white-space:nowrap}
+.campusTour .joinCampus{position:fixed;z-index:4;right:3%;top:calc(4% + 52px);background:#acffdf;color:#103732;box-shadow:0 2px 14px #091e2444;font-weight:600}
+.campusTour .joinCampus:hover{background:#cbffec}
+.campusTour aside .tourEarth{display:grid;place-items:center;width:42px;height:42px;background:#142122b8;border-radius:50%;border:1px solid #ffffff38;color:#fff;cursor:pointer;margin:0}
+.campusTour aside button.playing,.campusTour aside button[aria-pressed]{padding:0 14px}
+.campusTour:has(article) .joinCampus{visibility:hidden}
+@media(max-width:740px){
+ .campusTour aside button[aria-pressed]{font-size:0;padding:0;gap:0}
+ .campusTour aside button,.campusTour aside .tourEarth{width:35px;min-width:35px;height:35px}
+ .campusTour .joinCampus{top:calc(4% + 43px);height:36px;font-size:13px;padding-inline:13px}
+ .campusTour header small{letter-spacing:0}
+ header.publicBar:has(.backToTour) .offlineDownload span{display:none}
+ header.publicBar:has(.backToTour) .offlineDownload svg{display:block;margin:2px}
+ .campusTour:has(.air) header{display:none}
+ .campusTour:has(.air) .joinCampus{left:3%;right:auto;top:4%}
+}
+@media(max-width:355px){.campusTour header h1{font-size:14px}.campusTour header small{font-size:9px}}
+header.publicBar a.offlineDownload span{color:inherit}
+header.publicBar a.offlineDownload svg{display:none}
+@media(max-height:480px) and (orientation:landscape){
+ .campusTour:has(.air) header{display:none}
+ .campusTour:has(.air) .joinCampus{left:3%;right:auto;top:4%}
+ .campusTour .readouts{top:calc(4% + 47px)}
+ .campusTour .flight-status{top:calc(4% + 93px)}
+}
+@media(max-width:360px){.campusTour footer nav button{padding-inline:3px}}

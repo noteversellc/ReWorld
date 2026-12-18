@@ -14,8 +14,9 @@ for(const name of ['trial.html','index.html','offline.html','earth.html','trialS
 for(const name of ['lakeside.glb.gz','districts.glb.gz','highland.glb.gz','pavers.jpg','pavers-normal.jpg','trees.json'])copyFileSync('public/'+name,dir+'/'+name)
 const codes=['owner','first','second','third']
 writeFileSync(dir+'/access.json',JSON.stringify(codes.map(c=>createHash('sha256').update(c).digest('hex'))))
-const url='http://127.0.0.1:15189'
-const server=spawn(process.execPath,['--experimental-strip-types','trialServer.mjs'],{cwd:dir,env:{...process.env,TRIAL_DIR:dir,TRIAL_ORIGIN:url,PORT:'15189'},stdio:'inherit'})
+const port=process.env.TRIAL_TEST_PORT||'15189'
+const url='http://127.0.0.1:'+port
+const server=spawn(process.execPath,['--experimental-strip-types','trialServer.mjs'],{cwd:dir,env:{...process.env,TRIAL_DIR:dir,TRIAL_ORIGIN:url,PORT:port},stdio:'inherit'})
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 try{
  const errors=[]
@@ -152,6 +153,7 @@ try{
  await page.setViewportSize({width:1280,height:820})
  await page.goto(url+'/sjtu')
  page.setDefaultTimeout(60000)
+ await button('参与共建').click()
  await page.getByRole('button',{name:'思源湖',exact:true}).click()
  await page.getByLabel('昵称（选填）',{exact:true}).fill('湖边')
  await page.getByLabel('补充说明',{exact:true}).fill('校园隔离测试')
@@ -208,6 +210,7 @@ try{
  await page.goto(url)
  await page.locator('.earthSpot a[href="/sjtu"]').click()
  await page.waitForURL(url+'/sjtu')
+ await button('参与共建').click()
  await page.setViewportSize({width:390,height:844})
  await page.getByRole('button',{name:'思源门',exact:true}).click()
  await button('专业编辑').click()
@@ -222,8 +225,10 @@ try{
  await page.locator('.rwProjects').waitFor()
  await page.locator('.earthSpot a[href="/sjtu"]').click()
  await page.waitForURL(url+'/sjtu')
+ await button('参与共建').click()
  await button('我的共建').click()
  await button('退出').click()
+ await button('参与共建').click()
  await button('我的共建').waitFor()
  assert.equal((await campus(page.request)).guest,true)
  assert.deepEqual(errors,[])

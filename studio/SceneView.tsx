@@ -3,6 +3,7 @@ import type {Walker} from './walk'
 import {tr} from './locale'
 
 type Props={
+ browsing?:boolean
  panel:string
  collapsed:boolean
  collapse:(value:boolean)=>void
@@ -16,10 +17,10 @@ type Props={
  children:ReactNode
 }
 
-export function SceneView({panel,collapsed,collapse,ready,overview,selected,walking,movement,className='',shortcuts,children}:Props){
+export function SceneView({browsing,panel,collapsed,collapse,ready,overview,selected,walking,movement,className='',shortcuts,children}:Props){
  return <div className={'stage '+className+(collapsed?' wide':'')}>
   {children}
-  <div className="presets" role="group">
+  {!browsing&&<div className="presets" role="group">
    <div className="sceneCommands">
     {walking?<>{[['a','左移'],['w','前进'],['s','后退'],['d','右移']].map(([key,label])=>
      <button key={key} className="moveKey" onPointerDown={e=>{
@@ -33,7 +34,7 @@ export function SceneView({panel,collapsed,collapse,ready,overview,selected,walk
     </>}
    </div>
    <button className="panelToggle" aria-controls={panel} aria-expanded={!collapsed} onClick={()=>collapse(!collapsed)}>{tr(collapsed?'展开面板':'收起面板')}</button>
-  </div>
+  </div>}
  </div>
 }
 
