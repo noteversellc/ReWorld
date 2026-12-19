@@ -4,8 +4,13 @@ import {mkdir,readFile} from 'node:fs/promises'
 import {extname,resolve,sep} from 'node:path'
 import {chromium} from 'playwright'
 
-const root=resolve('dist')
-const out=resolve('output/water155',process.argv.includes('--before')?'before':'')
+const island=process.argv.includes('--island')
+const loop=process.argv.includes('--loop')
+const jh=process.argv.includes('--jh')
+const south=process.argv.includes('--south')
+const focus=south?'south':jh?'jh':loop?'loop':island?'island':''
+const root=resolve(focus?'output/water155/'+focus+'/sandbox/dist':'dist')
+const out=resolve('output/water155',focus,process.argv.includes('--before')?'before':'')
 await mkdir(out,{recursive:true})
 const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.jpg':'image/jpeg','.json':'application/json'}
 const server=createServer(async(req,res)=>{
@@ -21,7 +26,18 @@ const server=createServer(async(req,res)=>{
 await new Promise(done=>server.listen(0,'127.0.0.1',done))
 
 // Camera XYZ and target XYZ in the exported Y-up coordinate system.
-const views={
+const views=south?{
+ fork:[943,110,268,943,0,229],channel:[947,4,263,947,1,226.5],
+ road:[919,4,226.5,950,1,226.5],upstream:[945,6,185,947,1,227]
+}:jh?{
+ overhead:[781.5,55,-591,781.5,0,-600],side:[804,5,-596,781.5,1,-600],
+ entry:[781.5,3,-585,781.5,1,-602],garden:[716,215,-442,735,0,-490]
+}:loop?{
+ approach:[-59,18,-25,-61,1,-49],crossing:[-61,6,-64,-61,1,-49],
+ westbank:[-89,4,6,-85,1,-13],loop:[0,213,63,0,0,15]
+}:island?{
+ overview:[45,48,40,53,0,22],pier:[76,4,25,53,3,22],south:[48,4,47,53,3,22],north:[48,4,-3,53,3,22]
+}:{
  plan:[720,1780,-200,720,0,-222],
  river:[959,840,-270,935,0,-280],
  ponds:[488,370,-288,505,0,-345],
@@ -32,7 +48,7 @@ const views={
  inlet:[-8,12,-129,16,1,-168],
  garden:[716,215,-442,735,0,-490]
 }
-const portrait={river:[944,1020,-248,932,0,-279],west:[-20,530,5,-4,0,-57]}
+const portrait=south?{fork:[945,125,266,945,0,230]}:jh?{entry:[781.5,4,-581,781.5,1,-602]}:loop?{approach:[-59,24,-22,-61,1,-49]}:island?{overview:[45,55,40,53,0,22]}:{river:[944,1020,-248,932,0,-279],west:[-20,530,5,-4,0,-57]}
 const errors=[]
 async function audit(browser,mobile){
   const viewport=mobile?{width:390,height:844}:{width:1280,height:800}

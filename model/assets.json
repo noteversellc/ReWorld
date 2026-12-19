@@ -1,7 +1,7 @@
 {
   "public/lakeside.glb.gz": {
-    "size": 963756,
-    "sha256": "a26ec79958c577fccaf6ef9ac9894f29bfa6f9da206cacae17912a51178b7ac9"
+    "size": 1289102,
+    "sha256": "1cf1cf737561372efdd0a26ba3cb0d8befa27df2d2f3ea6272a620140ea428a6"
   },
   "public/districts.glb.gz": {
     "size": 4254940,
@@ -20,8 +20,8 @@
     "sha256": "a5009e409ff0f7b2d19e1316fe5e2b2b4f28e4a6b79990a664be69d4e8a0e690"
   },
   "public/trees.json": {
-    "size": 153963,
-    "sha256": "a07722e22dc87aa84a491480c61990044fb7657d20469a0a832dd7cc2eb74f4d"
+    "size": 153912,
+    "sha256": "97822828c14b05d5a02c838cf1efbb7549843cd4fd9b6f43389ec993ea5d69db"
   },
   "studio/earth.jpg": {
     "size": 1629528,

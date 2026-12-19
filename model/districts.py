@@ -57,6 +57,53 @@ clear(*xy(648,506),132,150)
 x,y=xy(1132,564)
 clear(x,y-48,270,125)
 drum(x,y+15,.62,50,50,.07,'7a914e',64)
+def jiaohui():
+    # SJTU Design, March 2023. The axis is approximate in this plan frame.
+    cx,cy=xy(795,290)
+    clear(cx,cy+4,10,42)
+    # Ramp down to the Nanyang North sidewalk and the academy-side junction.
+    def ramp(start,end,h1,h2):
+        corners=[(cx+dx,cy+t,h) for dx,t,h in [
+            (-3,start,h1),(3,start,h1),(3,end,h2),(-3,end,h2)]]
+        solid([(x,y,.46) for x,y,h in corners],corners,'c7bba9')
+    ramp(-14.5,-10,.695,.795)
+    ramp(10,20,.795,.60)
+    box(cx,cy+23,.45,27,6,.15,'bdb7ac')
+    def point(t,w,h):
+        return (cx+w,cy+10*t,.795+.91*(1-t*t)**2+h)
+    def beam(a,b,r,colour):
+        axis=(Vector(b)-Vector(a)).normalized()
+        u=axis.cross(Vector((1,0,0)) if abs(axis.x)<.9 else Vector((0,1,0))).normalized()*r
+        v=axis.cross(u)
+        def section(q):
+            return [tuple(Vector(q)+u*j+v*k) for j,k in [(-1,-1),(1,-1),(1,1),(-1,1)]]
+        solid(section(a),section(b),colour)
+    def profile(t,side):
+        width=2+t*t
+        rise=1-t*t
+        return [point(t,side*w,h) for w,h in [
+            (width+.06,0),(width+.06,1.13),(width+.34+.84*rise,.48+.89*rise),
+            (width+.28+.46*rise,-.08),(width+.08,-.26)]]
+    for i in range(40):
+        a,b=i/20-1,(i+1)/20-1
+        def slab(h):
+            return [point(t,side*(2.14+t*t),h) for t,side in [(a,-1),(a,1),(b,1),(b,-1)]]
+        solid(slab(-.28),slab(0),'bdb8ac' if i%2 else 'c1bcb0')
+        for side in (-1,1):
+            left,right=profile(a,side),profile(b,side)
+            for k,c in enumerate(['596978','e0e5e6','bed0da','738794','526574']):
+                beam(left[k],right[k],.052,c)
+            for t in (a,(a+b)/2):
+                q=profile(t,side)
+                beam(q[0],q[1],.022,'97a9b5')
+            for k,j in [(1,2),(2,3),(3,4)]:
+                beam(left[k],left[j],.031,'8b9aa8')
+                beam(left[k],right[j],.029,'d5dfe2')
+                if i==39:beam(right[k],right[j],.031,'8b9aa8')
+    for side in (-1,1):
+        box(cx,cy+side*9.65,.43,6.3,.7,.09,'8a8279')
+jiaohui()
+
 def overpass(u0,u1,v,span,w=11):
     # Arch profile and rail spacing estimated. Keep adjoining junctions level.
     cx,cy=xy((u0+u1)/2,v)
@@ -89,10 +136,11 @@ def overpass(u0,u1,v,span,w=11):
 for v in (305,446,554):
     overpass(875,908,v,17)
 overpass(883,917,748,18)
+overpass(888,923,841,17)
 overpass(259,310,578,23,8)
 for p in [
  [(74,130),(1433,130),(1433,904),(74,904),(74,130)],
- [(75,305),(875,305)],[(908,305),(1130,305),(1204,320),(1293,375),(1352,462),(1352,790),(1336,822),(1300,841),(542,841)],
+ [(75,305),(875,305)],[(908,305),(1130,305),(1204,320),(1293,375),(1352,462),(1352,790),(1336,822),(1300,841),(923,841)],[(888,841),(542,841)],
  [(76,446),(219,446),(268,460),(449,460),(449,403),(221,403),(221,134)],
  [(80,575),(215,575),(220,477),(262,457)],[(215,575),(198,657),(201,755),(228,817),(265,828),(266,903)],
  [(75,829),(220,817)],[(393,578),(382,705),(362,804),(422,839),(425,902)],
